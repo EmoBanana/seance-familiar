@@ -100,7 +100,7 @@ export const CSS = `
   flex-direction: column;
   font-size: 14px;
 }
-.sf-body { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; max-width: 880px; }
+.sf-body { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; }
 .sf-body > section { display: flex; flex-direction: column; gap: 10px; }
 
 /* first row: status line and Settings */
@@ -145,14 +145,15 @@ export const CSS = `
 /* waiting for you */
 .sf-section-title { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sf-brass); margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .sf-count { background: var(--sf-amber); color: var(--sf-ecto-fg); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
-.sf-cards { display: flex; flex-direction: column; gap: 12px; }
+/* one call spans the row; two or more sit side by side */
+.sf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
 .sf-card { border: 1px solid var(--sf-brass-edge); border-radius: 14px; background: linear-gradient(180deg, var(--sf-raised), var(--sf-card)); padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 24px color-mix(in srgb, var(--sf-ecto) 5%, transparent); }
 .sf-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--sf-body); }
 .sf-from { color: var(--sf-text); font-weight: 600; font-size: 15px; }
 .sf-topic { color: var(--sf-brass); font-size: 12px; letter-spacing: 0.06em; }
 .sf-timer { color: var(--sf-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sf-timer.soon { color: var(--sf-amber); font-weight: 600; }
-.sf-question { margin: 0; color: var(--sf-text); font-family: "Special Elite", "Courier Prime", "Courier New", monospace; font-size: 17px; line-height: 1.45; }
+.sf-question { margin: 0; color: var(--sf-text); font-family: "Special Elite", "Courier Prime", "Courier New", monospace; font-size: 17px; line-height: 1.45; max-width: 80ch; }
 .sf-label { font-size: 13px; color: var(--sf-muted); margin-bottom: 8px; }
 .sf-suggest { display: flex; align-items: center; gap: 12px; }
 .sf-confidence { color: var(--sf-muted); font-size: 13px; }
@@ -210,6 +211,7 @@ export const CSS = `
 @keyframes sf-flicker { 0%, 100% { transform: scale(1) rotate(0deg); } 30% { transform: scale(1.04, 0.97) rotate(-1.5deg); } 60% { transform: scale(0.97, 1.03) rotate(1deg); } }
 @media (max-width: 720px) {
   .sf-form, .sf-how ol { grid-template-columns: 1fr; }
+  .sf-cards { grid-template-columns: minmax(0, 1fr); }
   .sf-body { padding: 14px 14px 24px; }
   .sf-banner { flex-direction: column; align-items: flex-start; }
 }
