@@ -1,10 +1,17 @@
 // Stand-in for @kirocrew/app-sdk, for the local harness only: an in-memory familiar backend,
 // a toast list for useNotify and a sidebar badge for useNavBadge. No network.
+// `?state=` picks what the page shows: setup (first run, no token), call (calls waiting),
+// empty (connected, nothing waiting) or pulled (plugs pulled). The default is call.
 import * as React from 'react'
 import type { Call, Settings, Status } from '../src/api'
 
 const MIN = 60_000
 const now = Date.now()
+export type HarnessState = 'setup' | 'call' | 'empty' | 'pulled'
+const STATES: HarnessState[] = ['setup', 'call', 'empty', 'pulled']
+const asked = new URLSearchParams(location.search).get('state') as HarnessState | null
+export const harnessState: HarnessState = asked && STATES.includes(asked) ? asked : 'call'
+const firstRun = harnessState === 'setup'
 
 const call = (c: Partial<Call>): Call => ({
   callId: 'call',
@@ -19,7 +26,7 @@ const call = (c: Partial<Call>): Call => ({
   status: 'PENDING',
   draft: null,
   confidence: null,
-  model: 'gemma4:26b',
+  model: 'gemma4:12b',
   value: null,
   decision: null,
   reason: null,
@@ -31,14 +38,14 @@ const call = (c: Partial<Call>): Call => ({
 
 const state = {
   status: {
-    connected: true,
+    connected: !firstRun,
     lastPoll: now - 1000,
-    lastError: null,
-    paused: false,
+    lastError: firstRun ? 'Add your familiar token in Settings.' : null,
+    paused: harnessState === 'pulled',
     jack: '@wenn',
     exchangeUrl: 'http://localhost:3000',
-    tokenSet: true,
-    model: 'gemma4:26b',
+    tokenSet: !firstRun,
+    model: 'gemma4:12b',
     fallbackModel: 'gemma4:12b',
     ollamaHost: 'http://127.0.0.1:11434',
     ollamaReachable: true,
@@ -48,9 +55,9 @@ const state = {
     jack: '@wenn',
     notesDir: '~/Notes/work',
     ollamaHost: 'http://127.0.0.1:11434',
-    ollamaModel: 'gemma4:26b',
+    ollamaModel: 'gemma4:12b',
     pollSeconds: 2,
-    tokenSet: true,
+    tokenSet: !firstRun,
     fallbackModel: 'gemma4:12b',
   } as Settings,
   pending: [
@@ -65,7 +72,19 @@ const state = {
       draft: 'AT_RISK',
       confidence: 'high',
     }),
-  ] as Call[],
+    call({
+      callId: 'call-ben-1',
+      caller: 'Ben',
+      topic: 'availability',
+      question: 'Can Wenn join the planning workshop on Thursday at 10?',
+      allowedAnswers: ['YES', 'NO', 'NEEDS_REVIEW'],
+      bitsLeft: '5 of 6',
+      queuedAt: now - 15_000,
+      expiresAt: now + 9 * MIN,
+      status: 'NEEDS_YOU',
+      reason: 'model_failed',
+    }),
+  ].filter(() => harnessState === 'call') as Call[],
   recent: [
     call({ callId: 'r1', caller: 'Ben', topic: 'availability', question: 'Is Wenn free Thursday morning?', status: 'SENT', value: 'BUSY', decision: 'DELIVERED', handledAt: now - 18 * MIN }),
     call({ callId: 'r2', caller: 'Ana', topic: 'release_status', question: 'Will 4.2 ship before 12 Dec?', status: 'DENIED', decision: 'DENIED_BY_OWNER', handledAt: now - 52 * MIN }),
@@ -84,7 +103,24 @@ function route(method: string, path: string, body: unknown): unknown {
   if (method === 'GET' && p === '/status') return { ...state.status }
   if (method === 'GET' && p === '/calls') return { pending: [...state.pending], recent: [...state.recent] }
   if (method === 'GET' && p === '/config') return { ...state.config }
-  if (method === 'PUT' && p === '/config') return Object.assign(state.config, body, { familiarToken: undefined, tokenSet: true })
+  if (method === 'PUT' && p === '/config') {
+    const update = { ...(body as Record<string, unknown>) }
+    const token = update.familiarToken
+    delete update.familiarToken
+    Object.assign(state.config, update)
+    if (token) state.config.tokenSet = true
+    // Saving reconnects: the familiar is connected once a token is saved.
+    Object.assign(state.status, {
+      exchangeUrl: state.config.exchangeUrl,
+      jack: state.config.jack,
+      model: state.config.ollamaModel,
+      ollamaHost: state.config.ollamaHost,
+      tokenSet: state.config.tokenSet,
+      connected: state.config.tokenSet,
+      lastError: state.config.tokenSet ? null : 'Add your familiar token in Settings.',
+    })
+    return { ...state.config }
+  }
   if (method === 'POST' && p === '/pull-plugs') {
     state.status.paused = true
     return { paused: true, closed: ['line-ana-wenn', 'line-ben-wenn'] }
@@ -93,7 +129,7 @@ function route(method: string, path: string, body: unknown): unknown {
     state.status.paused = false
     return { paused: false }
   }
-  if (method === 'POST' && p === '/test-model') return { ok: true, model: 'gemma4:26b', answer: 'AWAKE', ms: 1840 }
+  if (method === 'POST' && p === '/test-model') return { ok: true, model: state.config.ollamaModel, answer: 'AWAKE', ms: 1840 }
   const m = p.match(/^\/calls\/([^/]+)\/(approve|deny)$/)
   if (method === 'POST' && m) {
     const i = state.pending.findIndex((c) => c.callId === decodeURIComponent(m[1] ?? ''))
