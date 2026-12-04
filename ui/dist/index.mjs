@@ -65,97 +65,101 @@ var CSS = `
   flex-direction: column;
   font-size: 14px;
 }
-.sf-body { padding: 0 24px 32px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1; min-height: 0; }
-.sf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.sf-pill {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px;
-  border: 1px solid var(--sf-line-strong); border-radius: 999px; background: var(--sf-card); color: var(--sf-body); font-size: 13px;
-}
-.sf-pill b { color: var(--sf-text); font-weight: 600; }
-.sf-pill small { color: var(--sf-muted); font-size: 12px; }
-.sf-lamp { width: 8px; height: 8px; border-radius: 50%; background: #5a4635; flex: none; }
-.sf-lamp.on { background: var(--sf-ecto); box-shadow: 0 0 8px rgba(139, 255, 203, 0.8); }
-.sf-lamp.off { background: var(--sf-red); box-shadow: 0 0 6px rgba(255, 90, 106, 0.6); }
-.sf-lamp.wait { background: var(--sf-amber); animation: sf-pulse 1.6s ease-in-out infinite; }
-.sf-section-title { font-size: 12px; letter-spacing: 0.16em; color: var(--sf-brass); margin: 4px 0 0; font-weight: 600; }
-.sf-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-.sf-card { border: 1px solid var(--sf-line-strong); border-radius: 14px; background: linear-gradient(180deg, var(--sf-raised), var(--sf-card)); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.sf-card.ask { border-color: rgba(216, 179, 106, 0.55); box-shadow: 0 0 0 1px rgba(216, 179, 106, 0.15), 0 0 24px rgba(139, 255, 203, 0.06); }
-.sf-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.sf-body { padding: 0 24px 40px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; max-width: 880px; }
+.sf-body > section { display: flex; flex-direction: column; gap: 10px; }
+
+/* status line */
+.sf-status { display: flex; align-items: center; gap: 10px; padding-top: 2px; color: var(--sf-text); font-size: 14px; line-height: 1.4; }
+.sf-status.off { color: var(--sf-red-text); }
+.sf-status.wait { color: var(--sf-amber); }
+.sf-dot { width: 10px; height: 10px; border-radius: 50%; background: #5a4635; flex: none; }
+.sf-dot.ok { background: var(--sf-ecto); box-shadow: 0 0 8px rgba(139, 255, 203, 0.8); }
+.sf-dot.off { background: var(--sf-red); box-shadow: 0 0 6px rgba(255, 90, 106, 0.6); }
+.sf-dot.wait { background: var(--sf-amber); animation: sf-pulse 1.6s ease-in-out infinite; }
+
+/* plugs pulled banner */
+.sf-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--sf-red); background: rgba(255, 90, 106, 0.12); color: var(--sf-text); font-size: 14px; }
+.sf-banner-title { color: var(--sf-red-text); font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+
+/* setup and settings */
+.sf-setup { border-color: rgba(216, 179, 106, 0.55); }
+.sf-settings { display: flex; flex-direction: column; gap: 14px; }
+.sf-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.sf-step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.sf-step-mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; border: 1px solid var(--sf-line-strong); color: var(--sf-muted); }
+.sf-step.done .sf-step-mark { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-bg); }
+.sf-step.fail .sf-step-mark { border-color: var(--sf-amber); color: var(--sf-amber); }
+.sf-step-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sf-step-body p { margin: 0; }
+.sf-step-title { color: var(--sf-text); font-weight: 600; font-size: 14px; line-height: 26px; }
+.sf-form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.sf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sf-field label { font-size: 12px; color: var(--sf-muted); }
+.sf-field input { min-height: 34px; border-radius: 8px; border: 1px solid var(--sf-line-strong); background: var(--sf-bg); color: var(--sf-text); padding: 0 10px; font-size: 13px; }
+.sf-field .sf-hint { font-size: 12px; color: var(--sf-muted); }
+.sf-more { border-top: 1px solid var(--sf-line); padding-top: 12px; }
+.sf-more summary { cursor: pointer; color: var(--sf-body); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.sf-more-title { color: var(--sf-body); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.sf-panel { display: flex; flex-direction: column; gap: 16px; }
+.sf-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.sf-panel-head h3 { margin: 0; }
+
+/* waiting for you */
+.sf-section-title { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sf-brass); margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.sf-count { background: var(--sf-amber); color: var(--sf-bg); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
+.sf-cards { display: flex; flex-direction: column; gap: 12px; }
+.sf-card { border: 1px solid rgba(216, 179, 106, 0.55); border-radius: 14px; background: linear-gradient(180deg, var(--sf-raised), var(--sf-card)); padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 24px rgba(139, 255, 203, 0.05); }
+.sf-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--sf-body); }
 .sf-from { color: var(--sf-text); font-weight: 600; font-size: 15px; }
 .sf-topic { color: var(--sf-brass); font-size: 12px; letter-spacing: 0.06em; }
-.sf-meta { color: var(--sf-muted); font-size: 12px; }
-.sf-question { margin: 0; color: var(--sf-text); font-family: "Special Elite", "Courier Prime", "Courier New", monospace; font-size: 15px; line-height: 1.45; border-left: 2px solid var(--sf-brass); padding: 2px 0 2px 10px; }
-.sf-label { font-size: 11px; letter-spacing: 0.14em; color: var(--sf-muted); }
+.sf-timer { color: var(--sf-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sf-timer.soon { color: var(--sf-amber); font-weight: 600; }
+.sf-question { margin: 0; color: var(--sf-text); font-family: "Special Elite", "Courier Prime", "Courier New", monospace; font-size: 17px; line-height: 1.45; }
+.sf-label { font-size: 13px; color: var(--sf-muted); margin-bottom: 8px; }
+.sf-suggest { display: flex; align-items: center; gap: 12px; }
+.sf-confidence { color: var(--sf-muted); font-size: 13px; }
+.sf-switch-to { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sf-chip {
   min-height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--sf-line-strong); background: transparent;
   color: var(--sf-body); font: 600 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.04em; cursor: pointer;
 }
-.sf-chip:hover { border-color: var(--sf-brass); color: var(--sf-gilt); }
-.sf-chip[aria-pressed="true"] { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-bg); box-shadow: 0 0 12px rgba(139, 255, 203, 0.35); }
-.sf-chip:focus-visible, .sf-root button:focus-visible, .sf-root input:focus-visible { outline: 2px solid var(--sf-ecto); outline-offset: 2px; }
-.sf-chip .sf-draft-tag { font-weight: 500; font-size: 10px; opacity: 0.75; margin-left: 6px; letter-spacing: 0.08em; }
-.sf-chip.static { cursor: default; }
-.sf-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
-.sf-note { color: var(--sf-muted); font-size: 12px; }
-.sf-warn { color: var(--sf-amber); font-size: 13px; }
-.sf-error { border: 1px solid var(--sf-red); color: var(--sf-red-text); background: rgba(255, 90, 106, 0.08); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
-.sf-plugs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(255, 90, 106, 0.55); border-radius: 14px; padding: 10px 14px; background: rgba(255, 90, 106, 0.05); }
+.sf-chip.big { min-height: 44px; padding: 0 22px; font-size: 18px; border-width: 2px; }
+.sf-chip:hover:not(:disabled) { border-color: var(--sf-brass); color: var(--sf-gilt); }
+.sf-chip[aria-pressed="true"], .sf-chip[aria-pressed="true"]:hover { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-bg); box-shadow: 0 0 12px rgba(139, 255, 203, 0.35); }
+.sf-chip:disabled { cursor: default; opacity: 0.7; }
+.sf-chip:focus-visible, .sf-root button:focus-visible, .sf-root input:focus-visible, .sf-root summary:focus-visible { outline: 2px solid var(--sf-ecto); outline-offset: 2px; }
+.sf-hint-line { margin: 10px 0 0; color: var(--sf-body); font-size: 13px; }
+
+.sf-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.sf-actions.start { justify-content: flex-start; }
+.sf-note { color: var(--sf-muted); font-size: 13px; margin: 0; }
+.sf-warn { color: var(--sf-amber); font-size: 13px; margin: 0; }
+
+/* emergency: pull my plugs */
+.sf-plugs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(255, 90, 106, 0.55); border-radius: 12px; padding: 10px 14px; background: rgba(255, 90, 106, 0.05); }
 .sf-plugs.pulled { background: rgba(255, 90, 106, 0.12); border-color: var(--sf-red); }
 .sf-plugs-title { color: var(--sf-red-text); font-weight: 700; font-size: 14px; }
 .sf-switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--sf-red); background: #2a1215; cursor: pointer; flex: none; padding: 0; }
 .sf-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--sf-red-text); transition: left 0.15s ease; }
 .sf-switch[aria-checked="true"] { background: var(--sf-red); }
 .sf-switch[aria-checked="true"]::after { left: 23px; background: #fff; }
-.sf-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-items: start; }
+
+/* recent calls */
 .sf-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.sf-recent li { display: grid; grid-template-columns: 64px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--sf-line); font-size: 13px; }
+.sf-recent li { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 2px; border-top: 1px solid var(--sf-line); font-size: 13px; }
 .sf-recent li:first-child { border-top: 0; }
 .sf-recent .sf-who { color: var(--sf-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-meta { color: var(--sf-muted); font-size: 12px; }
 .sf-value { font: 600 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--sf-ecto); }
-.sf-stamp { font: 700 11px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 6px; border: 1px solid currentColor; }
-.sf-stamp.ok { color: var(--sf-ecto); }
-.sf-stamp.muted { color: var(--sf-muted); }
-.sf-stamp.warn { color: var(--sf-amber); }
-.sf-form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-.sf-field { display: flex; flex-direction: column; gap: 4px; }
-.sf-field.wide { grid-column: 1 / -1; }
-.sf-field label { font-size: 12px; color: var(--sf-muted); }
-.sf-field input { min-height: 34px; border-radius: 8px; border: 1px solid var(--sf-line-strong); background: var(--sf-bg); color: var(--sf-text); padding: 0 10px; font-size: 13px; }
-.sf-field .sf-hint { font-size: 11px; color: var(--sf-muted); }
-.sf-candle { display: inline-flex; align-items: flex-end; gap: 8px; color: var(--sf-gilt); font-size: 13px; font-weight: 600; }
-.sf-flame { transform-origin: 50% 100%; animation: sf-flicker 1.3s ease-in-out infinite alternate; }
-.sf-glow { animation: sf-glow 2.1s ease-in-out infinite alternate; }
-@keyframes sf-flicker {
-  0% { transform: scale(1, 1) rotate(-2deg); opacity: 0.95; }
-  35% { transform: scale(0.92, 1.08) rotate(2deg); opacity: 1; }
-  60% { transform: scale(1.05, 0.94) rotate(-1deg); opacity: 0.85; }
-  100% { transform: scale(0.97, 1.04) rotate(1deg); opacity: 1; }
-}
-@keyframes sf-glow { from { opacity: 0.35; } to { opacity: 0.7; } }
 @keyframes sf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-@media (max-width: 720px) { .sf-form { grid-template-columns: 1fr; } .sf-body { padding: 0 14px 24px; } }
+@media (max-width: 720px) { .sf-form { grid-template-columns: 1fr; } .sf-body { padding: 0 14px 24px; } .sf-banner { flex-direction: column; align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) {
   .sf-root *, .sf-root *::before, .sf-root *::after { animation: none !important; transition: none !important; }
 }
 `;
 // src/App.tsx
 var POLL_MS = 2e3;
-var REASONS = {
-	ollama_unreachable: "The local model is not reachable. Pick the answer yourself.",
-	model_failed: "The local model did not answer. Pick the answer yourself.",
-	invalid_reply: "The local model gave no allowed answer. Pick the answer yourself.",
-	paused: "Held because your plugs are pulled.",
-	send_failed: "Sending failed. Try again."
-};
-function ago(ms, now) {
-	if (!ms) return "never";
-	const s = Math.max(0, Math.round((now - ms) / 1e3));
-	if (s < 60) return `${s}s ago`;
-	const m = Math.round(s / 60);
-	return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
-}
 function clock(ms) {
 	if (!ms) return "";
 	return new Date(ms).toLocaleTimeString([], {
@@ -163,119 +167,182 @@ function clock(ms) {
 		minute: "2-digit"
 	});
 }
-function Candle({ count }) {
-	return /* @__PURE__ */ jsxs("span", {
-		className: "sf-candle",
-		"data-testid": "candle",
-		role: "status",
-		"aria-label": `${count} waiting for you`,
-		children: [
-			/* @__PURE__ */ jsxs("svg", {
-				width: "22",
-				height: "34",
-				viewBox: "0 0 22 34",
-				"aria-hidden": "true",
-				children: [
-					/* @__PURE__ */ jsx("ellipse", {
-						className: "sf-glow",
-						cx: "11",
-						cy: "9",
-						rx: "10",
-						ry: "9",
-						fill: "#f4d58d",
-						opacity: "0.5"
-					}),
-					/* @__PURE__ */ jsx("path", {
-						className: "sf-flame",
-						d: "M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z",
-						fill: "#ffb547"
-					}),
-					/* @__PURE__ */ jsx("path", {
-						className: "sf-flame",
-						d: "M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z",
-						fill: "#8bffcb"
-					}),
-					/* @__PURE__ */ jsx("rect", {
-						x: "10.4",
-						y: "14.5",
-						width: "1.2",
-						height: "3",
-						fill: "#3a2619"
-					}),
-					/* @__PURE__ */ jsx("rect", {
-						x: "6",
-						y: "17",
-						width: "10",
-						height: "16",
-						rx: "2",
-						fill: "#ede3cc"
-					}),
-					/* @__PURE__ */ jsx("path", {
-						d: "M6 19 Q8 21 9 19",
-						stroke: "#d8ccb2",
-						fill: "none"
-					})
-				]
-			}),
-			count,
-			" waiting"
-		]
+/** "2:41", or "1 h 5 min" for long waits. */
+function countdown(ms) {
+	const s = Math.max(0, Math.ceil(ms / 1e3));
+	if (s >= 3600) return `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+/** "@wenn" → "FAMILIAR_TOKEN_WENN", the variable in Séance Proxy's .env. */
+function tokenVar(jack) {
+	return `FAMILIAR_TOKEN_${jack.replace(/^@/, "").replace(/[^A-Za-z0-9]/g, "_").toUpperCase() || "WENN"}`;
+}
+/** "@wenn" → "@Wenn", for the example question. */
+function proper(jack) {
+	const name = jack.replace(/^@/, "");
+	return `@${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+function Tick() {
+	return /* @__PURE__ */ jsx("svg", {
+		width: "14",
+		height: "14",
+		viewBox: "0 0 14 14",
+		"aria-hidden": "true",
+		children: /* @__PURE__ */ jsx("path", {
+			d: "M3 7.4 L5.8 10 L11 4.2",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: "2",
+			strokeLinecap: "round",
+			strokeLinejoin: "round"
+		})
 	});
 }
-function StatusRow({ status, now }) {
-	if (!status) return /* @__PURE__ */ jsx("div", {
-		className: "sf-row sf-note",
-		children: "Waking the familiar..."
-	});
-	return /* @__PURE__ */ jsxs("div", {
-		className: "sf-row",
-		"data-testid": "status-row",
+function Candle() {
+	return /* @__PURE__ */ jsxs("svg", {
+		width: "22",
+		height: "34",
+		viewBox: "0 0 22 34",
+		"aria-hidden": "true",
 		children: [
-			/* @__PURE__ */ jsxs("span", {
-				className: "sf-pill",
-				title: status.lastError ?? status.exchangeUrl,
-				children: [
-					/* @__PURE__ */ jsx("span", {
-						className: `sf-lamp ${status.paused ? "wait" : status.connected ? "on" : "off"}`,
-						"aria-hidden": "true"
-					}),
-					"Séance Proxy ",
-					/* @__PURE__ */ jsx("b", { children: status.paused ? "plugs pulled" : status.connected ? "connected" : "not connected" })
-				]
+			/* @__PURE__ */ jsx("ellipse", {
+				cx: "11",
+				cy: "9",
+				rx: "10",
+				ry: "9",
+				fill: "#f4d58d",
+				opacity: "0.4"
 			}),
-			/* @__PURE__ */ jsxs("span", {
-				className: "sf-pill",
-				title: status.ollamaHost,
-				children: [
-					/* @__PURE__ */ jsx("span", {
-						className: `sf-lamp ${status.ollamaReachable ? "on" : "off"}`,
-						"aria-hidden": "true"
-					}),
-					"Local model ",
-					/* @__PURE__ */ jsx("b", { children: status.model }),
-					" ",
-					/* @__PURE__ */ jsx("small", { children: status.ollamaReachable ? "reachable" : "not reachable" })
-				]
+			/* @__PURE__ */ jsx("path", {
+				d: "M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z",
+				fill: "#ffb547"
 			}),
-			/* @__PURE__ */ jsxs("span", {
-				className: "sf-pill",
-				children: ["Last poll ", /* @__PURE__ */ jsx("b", { children: ago(status.lastPoll, now) })]
+			/* @__PURE__ */ jsx("path", {
+				d: "M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z",
+				fill: "#8bffcb"
 			}),
-			status.lastError && !status.paused && /* @__PURE__ */ jsx("span", {
-				className: "sf-warn",
-				children: status.lastError
+			/* @__PURE__ */ jsx("rect", {
+				x: "10.4",
+				y: "14.5",
+				width: "1.2",
+				height: "3",
+				fill: "#3a2619"
+			}),
+			/* @__PURE__ */ jsx("rect", {
+				x: "6",
+				y: "17",
+				width: "10",
+				height: "16",
+				rx: "2",
+				fill: "#ede3cc"
 			})
 		]
 	});
 }
-function CallCard({ call, busy, onApprove, onDeny }) {
+function Dot({ tone }) {
+	return /* @__PURE__ */ jsx("span", {
+		className: `sf-dot ${tone}`,
+		"aria-hidden": "true"
+	});
+}
+/** Read the backend's last poll error. The backend's wording is the contract (backend/exchange.py, familiar.py). */
+function proxyProblem(status) {
+	const err = status.lastError ?? "";
+	if (!status.tokenSet || /Add your familiar token/.test(err)) return "no-token";
+	if (/refused the familiar token/.test(err)) return "token-refused";
+	if (/could not be reached|answered \d+|not JSON/.test(err)) return "proxy";
+	if (err) return "other";
+	return "none";
+}
+function proxyMessage(status) {
+	const code = (status.lastError ?? "").match(/answered (\d+)/)?.[1];
+	if (code) return `Séance Proxy at ${status.exchangeUrl} answered with error ${code}. Check the URL and that Séance Proxy started cleanly.`;
+	return `Séance Proxy isn't answering at ${status.exchangeUrl}. Is npm run dev:all running?`;
+}
+function tokenRefusedMessage(jack) {
+	return `Séance Proxy didn't accept this token. Copy ${tokenVar(jack)} from Séance Proxy's .env again and save.`;
+}
+function ollamaMessage(host) {
+	return `Ollama isn't answering at ${host}. Is Ollama running? Start it with ollama serve.`;
+}
+function testMessage(test, status, model) {
+	const host = status?.ollamaHost ?? "the Ollama address";
+	if (test.ok) {
+		const fellBack = test.model && test.model !== model ? ` (${model} wasn't available, so the fallback answered)` : "";
+		return `${test.model} answered ${test.answer} in ${(test.ms / 1e3).toFixed(1)} s${fellBack}.`;
+	}
+	const name = test.model ?? model;
+	if (test.reason === "ollama_unreachable") return ollamaMessage(host);
+	if (test.reason === "invalid_reply") return `${name} answered, but not with an allowed answer. Test again, or try another model.`;
+	if (test.reason === "model_failed") return `${name} didn't answer. Is it pulled? Run ollama pull ${name}, then test again.`;
+	return test.reason ?? "The test failed.";
+}
+function isReady(status) {
+	return !!status && status.tokenSet && status.connected && status.ollamaReachable;
+}
+/** The one line under the title: all is well, or the most important problem and its fix. */
+function headline(status, error) {
+	if (error) return {
+		tone: "off",
+		text: error
+	};
+	if (!status) return {
+		tone: "wait",
+		text: "Waking the familiar..."
+	};
+	if (status.paused) return {
+		tone: "off",
+		text: `Plugs pulled. Every line into ${status.jack} is closed until you press Resume.`
+	};
+	switch (proxyProblem(status)) {
+		case "no-token": return {
+			tone: "off",
+			text: `No familiar token yet. Paste ${tokenVar(status.jack)} from Séance Proxy's .env in step 2.`
+		};
+		case "proxy": return {
+			tone: "off",
+			text: proxyMessage(status)
+		};
+		case "token-refused": return {
+			tone: "off",
+			text: tokenRefusedMessage(status.jack)
+		};
+		case "other": return {
+			tone: "off",
+			text: `${status.lastError} Trying again every few seconds.`
+		};
+	}
+	if (!status.connected) return {
+		tone: "wait",
+		text: `Connecting to Séance Proxy at ${status.exchangeUrl}...`
+	};
+	if (!status.ollamaReachable) return {
+		tone: "off",
+		text: ollamaMessage(status.ollamaHost)
+	};
+	return {
+		tone: "ok",
+		text: `Listening for ${status.jack} · Séance Proxy connected · ${status.model} ready`
+	};
+}
+function CallCard({ call, now, busy, onSend, onSkip }) {
 	const [choice, setChoice] = useState(call.draft);
 	useEffect(() => setChoice((c) => c ?? call.draft), [call.draft]);
 	const thinking = call.status === "THINKING";
 	const sending = call.status === "SENDING" || busy;
-	const reason = call.reason ? REASONS[call.reason] : null;
+	const left = call.expiresAt ? call.expiresAt - now : null;
+	const others = call.allowedAnswers.filter((a) => a !== call.draft);
+	const chip = (a, big = false) => /* @__PURE__ */ jsx("button", {
+		type: "button",
+		className: `sf-chip ${big ? "big" : ""}`,
+		"aria-pressed": choice === a,
+		disabled: sending,
+		onClick: () => setChoice(a),
+		"data-testid": a === call.draft ? "draft-chip" : void 0,
+		children: a
+	}, a);
 	return /* @__PURE__ */ jsxs(Card, {
-		className: `sf-card ${call.askFirst ? "ask" : ""}`,
+		className: "sf-card",
 		"data-testid": "pending-call",
 		children: [
 			/* @__PURE__ */ jsxs("div", {
@@ -285,78 +352,78 @@ function CallCard({ call, busy, onApprove, onDeny }) {
 						className: "sf-from",
 						children: call.caller || "Someone"
 					}),
-					" ",
+					" is asking ",
 					/* @__PURE__ */ jsxs("span", {
 						className: "sf-topic",
 						children: ["· ", call.topic]
 					})
-				] }), /* @__PURE__ */ jsxs("span", {
-					className: "sf-meta",
-					children: [
-						call.askFirst ? "asks first" : "answers itself",
-						" · ",
-						clock(call.queuedAt ?? call.seenAt)
-					]
+				] }), left !== null && /* @__PURE__ */ jsx("span", {
+					className: `sf-timer ${left < 3e4 ? "soon" : ""}`,
+					"data-testid": "countdown",
+					children: left > 0 ? `Expires in ${countdown(left)}` : "Expiring now"
 				})]
 			}),
-			/* @__PURE__ */ jsx("p", {
+			/* @__PURE__ */ jsxs("p", {
 				className: "sf-question",
-				children: call.question
+				children: [
+					"“",
+					call.question,
+					"”"
+				]
 			}),
 			thinking ? /* @__PURE__ */ jsx("p", {
 				className: "sf-note",
-				children: "Reading your notes..."
-			}) : /* @__PURE__ */ jsxs(Fragment, { children: [
-				/* @__PURE__ */ jsx("div", {
-					className: "sf-label",
-					children: call.draft ? "DRAFT ANSWER" : "PICK THE ANSWER"
-				}),
-				/* @__PURE__ */ jsx("div", {
+				children: "Your familiar is reading your notes..."
+			}) : call.draft ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("div", {
+				className: "sf-label",
+				children: "Your familiar suggests"
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "sf-suggest",
+				children: [chip(call.draft, true), call.confidence && /* @__PURE__ */ jsxs("span", {
+					className: "sf-confidence",
+					children: [call.confidence, " confidence"]
+				})]
+			})] }), others.length > 0 && /* @__PURE__ */ jsxs("div", {
+				className: "sf-switch-to",
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "sf-note",
+					children: "Or switch to"
+				}), /* @__PURE__ */ jsx("div", {
 					className: "sf-chips",
 					role: "group",
-					"aria-label": "Allowed answers",
-					children: call.allowedAnswers.map((a) => /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						className: "sf-chip",
-						"aria-pressed": choice === a,
-						disabled: sending,
-						onClick: () => setChoice(a),
-						"data-testid": a === call.draft ? "draft-chip" : void 0,
-						children: [a, a === call.draft && /* @__PURE__ */ jsxs("span", {
-							className: "sf-draft-tag",
-							children: ["draft", call.confidence ? ` · ${call.confidence}` : ""]
-						})]
-					}, a))
-				}),
-				reason && /* @__PURE__ */ jsx("p", {
-					className: call.reason === "paused" ? "sf-note" : "sf-warn",
-					children: reason
-				})
-			] }),
+					"aria-label": "Other allowed answers",
+					children: others.map((a) => chip(a))
+				})]
+			})] }) : /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("div", {
+				className: "sf-label",
+				children: "The local model didn't answer. Pick one:"
+			}), /* @__PURE__ */ jsx("div", {
+				className: "sf-chips",
+				role: "group",
+				"aria-label": "Allowed answers",
+				children: call.allowedAnswers.map((a) => chip(a))
+			})] }),
+			call.reason === "paused" && /* @__PURE__ */ jsx("p", {
+				className: "sf-note",
+				children: "Held while your plugs are pulled."
+			}),
+			call.reason === "send_failed" && /* @__PURE__ */ jsx("p", {
+				className: "sf-warn",
+				children: "Sending failed. Try again."
+			}),
 			/* @__PURE__ */ jsxs("div", {
-				className: "sf-actions",
-				children: [
-					/* @__PURE__ */ jsxs("span", {
-						className: "sf-meta",
-						style: { marginRight: "auto" },
-						children: ["Bits left ", /* @__PURE__ */ jsx("b", {
-							style: { color: "var(--sf-text)" },
-							children: call.bitsLeft || "?"
-						})]
-					}),
-					/* @__PURE__ */ jsx(Btn, {
-						onClick: onDeny,
-						disabled: sending,
-						children: "Deny"
-					}),
-					/* @__PURE__ */ jsx(Btn, {
-						primary: true,
-						busy: sending,
-						disabled: thinking || sending || !choice,
-						onClick: () => choice && onApprove(choice),
-						children: "Approve"
-					})
-				]
+				className: "sf-actions start",
+				children: [/* @__PURE__ */ jsx(Btn, {
+					primary: true,
+					busy: sending,
+					disabled: thinking || sending || !choice,
+					onClick: () => choice && onSend(choice),
+					children: choice ? `Send ${choice}` : "Pick an answer"
+				}), /* @__PURE__ */ jsx(Btn, {
+					onClick: onSkip,
+					disabled: sending,
+					children: "Don't answer"
+				})]
 			})
 		]
 	});
@@ -368,7 +435,7 @@ function decisionBadge(call) {
 	});
 	if (call.status === "DENIED") return /* @__PURE__ */ jsx(Badge, {
 		variant: "muted",
-		children: "DENIED"
+		children: "NOT ANSWERED"
 	});
 	return /* @__PURE__ */ jsx(Badge, {
 		variant: "warn",
@@ -376,10 +443,11 @@ function decisionBadge(call) {
 	});
 }
 function Recent({ calls }) {
-	return /* @__PURE__ */ jsxs(Card, { children: [/* @__PURE__ */ jsx(CardTitle, { children: "Recent calls" }), calls.length === 0 ? /* @__PURE__ */ jsx("p", {
-		className: "sf-note",
-		children: "Nothing answered yet."
-	}) : /* @__PURE__ */ jsx("ul", {
+	if (calls.length === 0) return null;
+	return /* @__PURE__ */ jsxs("section", { children: [/* @__PURE__ */ jsx("h2", {
+		className: "sf-section-title",
+		children: "Recent calls"
+	}), /* @__PURE__ */ jsx("ul", {
 		className: "sf-recent",
 		"data-testid": "recent",
 		children: calls.map((c) => /* @__PURE__ */ jsxs("li", { children: [
@@ -441,7 +509,7 @@ function Plugs({ status, api, onChange }) {
 		children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("div", {
 			className: "sf-plugs-title",
 			id: "sf-plugs-label",
-			children: "Pull my plugs"
+			children: "Emergency: pull my plugs"
 		}), /* @__PURE__ */ jsx("div", {
 			className: "sf-note",
 			children: paused ? "Every line into your jack is closed. Nothing is answered until you resume." : confirming ? `Close every line into ${jack} and stop answering?` : `Closes every line into ${jack} at once.`
@@ -473,37 +541,100 @@ function Plugs({ status, api, onChange }) {
 		})]
 	});
 }
-var FIELDS = [
-	{
-		key: "exchangeUrl",
+function PulledBanner({ status, api, onChange }) {
+	const [busy, setBusy] = useState(false);
+	const resume = async () => {
+		setBusy(true);
+		try {
+			await api.resume();
+			onChange("Listening again.");
+		} catch (err) {
+			onChange(describeError(err), true);
+		} finally {
+			setBusy(false);
+		}
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "sf-banner",
+		role: "alert",
+		"data-testid": "pulled-banner",
+		children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("div", {
+			className: "sf-banner-title",
+			children: "Your plugs are pulled"
+		}), /* @__PURE__ */ jsxs("div", { children: [
+			"Every line into ",
+			status.jack,
+			" is closed. Nothing is answered until you resume."
+		] })] }), /* @__PURE__ */ jsx(Btn, {
+			primary: true,
+			busy,
+			onClick: resume,
+			children: "Resume"
+		})]
+	});
+}
+var LABELS = {
+	exchangeUrl: {
 		label: "Séance Proxy URL",
-		wide: true
+		placeholder: "http://localhost:3000"
 	},
-	{
-		key: "jack",
-		label: "Jack"
+	jack: {
+		label: "Your jack",
+		placeholder: "@wenn"
 	},
-	{
-		key: "pollSeconds",
-		label: "Poll every (seconds)",
-		type: "number"
+	ollamaModel: {
+		label: "Model",
+		placeholder: "gemma4:12b"
 	},
-	{
-		key: "notesDir",
+	ollamaHost: {
+		label: "Ollama address",
+		placeholder: "http://127.0.0.1:11434"
+	},
+	notesDir: {
 		label: "Notes folder",
-		hint: "Read only by the local model on this Mac.",
-		wide: true
+		hint: "Read only by the local model on this Mac. Nothing in it leaves this Mac."
 	},
-	{
-		key: "ollamaHost",
-		label: "Ollama host"
-	},
-	{
-		key: "ollamaModel",
-		label: "Model"
+	pollSeconds: {
+		label: "Check for calls every (seconds)",
+		type: "number",
+		placeholder: "2"
 	}
+};
+var STEP_FIELDS = [
+	"exchangeUrl",
+	"jack",
+	"ollamaModel",
+	"ollamaHost"
 ];
-function SettingsCard({ api, onSaved }) {
+var MORE_FIELDS = ["notesDir", "pollSeconds"];
+function Step({ n, title, state, message, children }) {
+	return /* @__PURE__ */ jsxs("li", {
+		className: `sf-step ${state}`,
+		"data-testid": `step-${n}`,
+		"data-state": state,
+		children: [/* @__PURE__ */ jsx("span", {
+			className: "sf-step-mark",
+			"aria-label": state === "done" ? "Done" : state === "fail" ? "Needs attention" : `Step ${n}`,
+			children: state === "done" ? /* @__PURE__ */ jsx(Tick, {}) : state === "fail" ? "!" : n
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "sf-step-body",
+			children: [
+				/* @__PURE__ */ jsx("div", {
+					className: "sf-step-title",
+					children: title
+				}),
+				children,
+				message && /* @__PURE__ */ jsx("p", {
+					className: state === "fail" ? "sf-warn" : "sf-note",
+					children: message
+				})
+			]
+		})]
+	});
+}
+function SettingsForm({ api, status, part, onSaved }) {
+	const fields = useMemo(() => part === "setup" ? STEP_FIELDS : part === "more" ? MORE_FIELDS : [...STEP_FIELDS, ...MORE_FIELDS], [part]);
+	const showSteps = part !== "more";
 	const [saved, setSaved] = useState(null);
 	const [form, setForm] = useState({});
 	const [token, setToken] = useState("");
@@ -511,56 +642,55 @@ function SettingsCard({ api, onSaved }) {
 	const [busy, setBusy] = useState(false);
 	const [test, setTest] = useState(null);
 	const [testing, setTesting] = useState(false);
-	const load = useCallback(async () => {
-		try {
-			const cfg = await api.config();
-			setSaved(cfg);
-			setForm(Object.fromEntries(FIELDS.map((f) => [f.key, String(cfg[f.key] ?? "")])));
-		} catch (err) {
-			setMessage({
-				text: describeError(err),
-				error: true
-			});
-		}
-	}, [api]);
+	const fill = useCallback((cfg) => {
+		setSaved(cfg);
+		setForm(Object.fromEntries(fields.map((f) => [f, String(cfg[f] ?? "")])));
+	}, [fields]);
 	useEffect(() => {
-		load();
-	}, [load]);
+		api.config().then(fill, (err) => setMessage({
+			text: describeError(err),
+			error: true
+		}));
+	}, [api, fill]);
 	const changes = useMemo(() => {
 		const out = {};
 		if (!saved) return out;
-		for (const f of FIELDS) {
-			const value = form[f.key] ?? "";
-			if (value !== String(saved[f.key] ?? "")) out[f.key] = f.type === "number" ? Number(value) : value;
+		for (const f of fields) {
+			const value = (form[f] ?? "").trim();
+			if (value !== String(saved[f] ?? "")) out[f] = LABELS[f].type === "number" ? Number(value) : value;
 		}
-		if (token.trim()) out.familiarToken = token.trim();
+		if (showSteps && token.trim()) out.familiarToken = token.trim();
 		return out;
 	}, [
+		fields,
 		form,
 		saved,
+		showSteps,
 		token
 	]);
 	const dirty = Object.keys(changes).length > 0;
+	const changed = (...keys) => keys.some((k) => k in changes);
 	const save = async () => {
 		setBusy(true);
 		setMessage(null);
 		try {
-			const cfg = await api.saveConfig(changes);
-			setSaved(cfg);
-			setForm(Object.fromEntries(FIELDS.map((f) => [f.key, String(cfg[f.key] ?? "")])));
+			fill(await api.saveConfig(changes));
 			setToken("");
-			setMessage({ text: "Saved." });
+			setMessage({ text: showSteps ? "Saved. Checking the connection..." : "Saved." });
 			onSaved();
+			return true;
 		} catch (err) {
 			setMessage({
 				text: describeError(err),
 				error: true
 			});
+			return false;
 		} finally {
 			setBusy(false);
 		}
 	};
 	const runTest = async () => {
+		if (dirty && !await save()) return;
 		setTesting(true);
 		setTest(null);
 		try {
@@ -574,87 +704,138 @@ function SettingsCard({ api, onSaved }) {
 			});
 		} finally {
 			setTesting(false);
+			onSaved();
 		}
 	};
-	return /* @__PURE__ */ jsxs(Card, { children: [
-		/* @__PURE__ */ jsx(CardTitle, { children: "Settings" }),
-		/* @__PURE__ */ jsxs("div", {
-			className: "sf-form",
-			children: [FIELDS.map((f) => /* @__PURE__ */ jsxs("div", {
-				className: `sf-field ${f.wide ? "wide" : ""}`,
+	const input = (f) => /* @__PURE__ */ jsxs("div", {
+		className: "sf-field",
+		children: [
+			/* @__PURE__ */ jsx("label", {
+				htmlFor: `sf-${part}-${f}`,
+				children: LABELS[f].label
+			}),
+			/* @__PURE__ */ jsx(Input, {
+				id: `sf-${part}-${f}`,
+				type: LABELS[f].type ?? "text",
+				value: form[f] ?? "",
+				placeholder: LABELS[f].placeholder,
+				onChange: (e) => setForm((prev) => ({
+					...prev,
+					[f]: e.target.value
+				})),
+				autoComplete: "off",
+				spellCheck: false
+			}),
+			LABELS[f].hint && /* @__PURE__ */ jsx("span", {
+				className: "sf-hint",
+				children: LABELS[f].hint
+			})
+		]
+	}, f);
+	const jack = saved?.jack ?? status?.jack ?? "@wenn";
+	const problem = status ? proxyProblem(status) : "none";
+	const step1 = changed("exchangeUrl", "jack") ? ["todo", "Save to check."] : !status ? ["todo", null] : status.connected || problem === "token-refused" ? ["done", null] : problem === "proxy" ? ["fail", proxyMessage(status)] : problem === "no-token" ? ["todo", "Checked once your token is saved."] : ["todo", "Checking..."];
+	const step2 = changed("familiarToken") ? ["todo", "Save to check."] : !status ? ["todo", null] : !status.tokenSet ? ["todo", null] : problem === "token-refused" ? ["fail", tokenRefusedMessage(jack)] : status.connected ? ["done", null] : problem === "proxy" ? ["todo", "Saved. Checked once Séance Proxy answers."] : ["todo", "Checking..."];
+	const model = saved?.ollamaModel || status?.model || "gemma4:12b";
+	const step3 = changed("ollamaModel", "ollamaHost") ? ["todo", "Save or test to check."] : test ? [test.ok ? "done" : "fail", testMessage(test, status, model)] : !status ? ["todo", null] : status.ollamaReachable ? ["done", "Ollama is answering. Test model checks that the model itself replies."] : ["fail", ollamaMessage(status.ollamaHost)];
+	const more = /* @__PURE__ */ jsx("div", {
+		className: "sf-form",
+		children: MORE_FIELDS.map(input)
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		className: "sf-settings",
+		children: [
+			showSteps && /* @__PURE__ */ jsxs("ol", {
+				className: "sf-steps",
 				children: [
-					/* @__PURE__ */ jsx("label", {
-						htmlFor: `sf-${f.key}`,
-						children: f.label
+					/* @__PURE__ */ jsx(Step, {
+						n: 1,
+						title: "Séance Proxy URL and your jack",
+						state: step1[0],
+						message: step1[1],
+						children: /* @__PURE__ */ jsxs("div", {
+							className: "sf-form",
+							children: [input("exchangeUrl"), input("jack")]
+						})
 					}),
-					/* @__PURE__ */ jsx(Input, {
-						id: `sf-${f.key}`,
-						type: f.type ?? "text",
-						value: form[f.key] ?? "",
-						onChange: (e) => setForm((prev) => ({
-							...prev,
-							[f.key]: e.target.value
-						})),
-						autoComplete: "off",
-						spellCheck: false
+					/* @__PURE__ */ jsx(Step, {
+						n: 2,
+						title: "Paste your familiar token",
+						state: step2[0],
+						message: step2[1],
+						children: /* @__PURE__ */ jsxs("div", {
+							className: "sf-field",
+							children: [
+								/* @__PURE__ */ jsx("label", {
+									htmlFor: `sf-${part}-token`,
+									children: "Familiar token"
+								}),
+								/* @__PURE__ */ jsx(Input, {
+									id: `sf-${part}-token`,
+									type: "password",
+									value: token,
+									placeholder: saved?.tokenSet ? "Saved · paste a new one to replace it" : "Paste the token",
+									onChange: (e) => setToken(e.target.value),
+									autoComplete: "new-password"
+								}),
+								/* @__PURE__ */ jsxs("span", {
+									className: "sf-hint",
+									children: [
+										"The ",
+										tokenVar(jack),
+										" value from Séance Proxy's .env. It is never shown again."
+									]
+								})
+							]
+						})
 					}),
-					f.hint && /* @__PURE__ */ jsx("span", {
-						className: "sf-hint",
-						children: f.hint
+					/* @__PURE__ */ jsxs(Step, {
+						n: 3,
+						title: "The local model",
+						state: step3[0],
+						message: step3[1],
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "sf-form",
+							children: [input("ollamaModel"), input("ollamaHost")]
+						}), /* @__PURE__ */ jsx("div", {
+							className: "sf-actions start",
+							children: /* @__PURE__ */ jsx(Btn, {
+								busy: testing,
+								disabled: busy,
+								onClick: runTest,
+								"data-testid": "test-model",
+								children: "Test model"
+							})
+						})]
 					})
 				]
-			}, f.key)), /* @__PURE__ */ jsxs("div", {
-				className: "sf-field wide",
-				children: [
-					/* @__PURE__ */ jsx("label", {
-						htmlFor: "sf-token",
-						children: "Familiar token"
-					}),
-					/* @__PURE__ */ jsx(Input, {
-						id: "sf-token",
-						type: "password",
-						value: token,
-						placeholder: saved?.tokenSet ? "Saved · type to replace" : "Not set",
-						onChange: (e) => setToken(e.target.value),
-						autoComplete: "new-password"
-					}),
-					/* @__PURE__ */ jsx("span", {
-						className: "sf-hint",
-						children: "Must equal FAMILIAR_TOKEN_WENN in Séance Proxy's .env. Never shown again."
-					})
-				]
-			})]
-		}),
-		/* @__PURE__ */ jsxs("div", {
-			className: "sf-actions",
-			style: { marginTop: 12 },
-			children: [
-				message && /* @__PURE__ */ jsx("span", {
-					className: message.error ? "sf-warn" : "sf-note",
-					style: { marginRight: "auto" },
-					children: message.text
-				}),
-				test && /* @__PURE__ */ jsx("span", {
-					className: test.ok ? "sf-note" : "sf-warn",
-					"data-testid": "test-result",
-					style: { marginRight: message ? 0 : "auto" },
-					children: test.ok ? `${test.model} answered ${test.answer} in ${(test.ms / 1e3).toFixed(1)} s` : `Test failed: ${REASONS[test.reason ?? ""] ?? test.reason}`
-				}),
-				/* @__PURE__ */ jsx(Btn, {
-					busy: testing,
-					onClick: runTest,
-					children: "Test model"
-				}),
-				/* @__PURE__ */ jsx(Btn, {
+			}),
+			part === "all" && /* @__PURE__ */ jsxs("details", {
+				className: "sf-more",
+				children: [/* @__PURE__ */ jsx("summary", { children: "More settings" }), more]
+			}),
+			part === "more" && /* @__PURE__ */ jsxs("div", {
+				className: "sf-more",
+				children: [/* @__PURE__ */ jsx("div", {
+					className: "sf-more-title",
+					children: "More settings"
+				}), more]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "sf-actions start",
+				children: [/* @__PURE__ */ jsx(Btn, {
 					primary: true,
 					busy,
 					disabled: !dirty || busy,
-					onClick: save,
+					onClick: () => void save(),
 					children: "Save"
-				})
-			]
-		})
-	] });
+				}), message && /* @__PURE__ */ jsx("span", {
+					className: message.error ? "sf-warn" : "sf-note",
+					children: message.text
+				})]
+			})
+		]
+	});
 }
 function SeanceFamiliar() {
 	const sdkApi = useAppApi();
@@ -667,8 +848,11 @@ function SeanceFamiliar() {
 	const [error, setError] = useState(null);
 	const [busyIds, setBusyIds] = useState(/* @__PURE__ */ new Set());
 	const [now, setNow] = useState(() => Date.now());
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [setupDone, setSetupDone] = useState(false);
 	const known = useRef(null);
 	const inFlight = useRef(false);
+	const panelRef = useRef(null);
 	const refresh = useCallback(async () => {
 		if (inFlight.current) return;
 		inFlight.current = true;
@@ -687,7 +871,6 @@ function SeanceFamiliar() {
 			setError(describeError(err));
 		} finally {
 			inFlight.current = false;
-			setNow(Date.now());
 		}
 	}, [api, notify]);
 	useEffect(() => {
@@ -695,8 +878,34 @@ function SeanceFamiliar() {
 		const timer = setInterval(() => void refresh(), POLL_MS);
 		return () => clearInterval(timer);
 	}, [refresh]);
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), 1e3);
+		return () => clearInterval(timer);
+	}, []);
+	const ready = isReady(status);
+	const showSetup = !!status && (!status.tokenSet || !setupDone && !ready);
+	const setupShown = useRef(false);
+	useEffect(() => {
+		if (showSetup) setupShown.current = true;
+	}, [showSetup]);
+	useEffect(() => {
+		if (ready && !setupDone) {
+			setSetupDone(true);
+			if (setupShown.current) notify("Your familiar is connected.", { type: "success" });
+		}
+	}, [
+		ready,
+		setupDone,
+		notify
+	]);
 	const waiting = pending.length;
 	useEffect(() => setBadge(waiting), [waiting, setBadge]);
+	useEffect(() => {
+		if (settingsOpen) panelRef.current?.scrollIntoView({
+			behavior: "smooth",
+			block: "start"
+		});
+	}, [settingsOpen]);
 	const act = async (id, run, done) => {
 		setBusyIds((prev) => new Set(prev).add(id));
 		try {
@@ -713,59 +922,107 @@ function SeanceFamiliar() {
 			refresh();
 		}
 	};
+	const onPlugs = (message, isError) => {
+		notify(message, { type: isError ? "error" : "success" });
+		refresh();
+	};
 	const jack = status?.jack ?? "@wenn";
+	const line = headline(status, error);
 	return /* @__PURE__ */ jsxs("div", {
 		className: "sf-root",
 		children: [
 			/* @__PURE__ */ jsx("style", { children: CSS }),
 			/* @__PURE__ */ jsx(PageHeader, {
-				title: `Séance Familiar · ${jack}`,
-				subtitle: "Your notes stay on this Mac. One allowed answer per call leaves.",
-				actions: waiting > 0 ? /* @__PURE__ */ jsx(Candle, { count: waiting }) : void 0
+				title: "Séance Familiar",
+				actions: /* @__PURE__ */ jsx(Btn, {
+					onClick: () => setSettingsOpen((o) => !o),
+					"aria-expanded": settingsOpen,
+					"aria-controls": "sf-settings-panel",
+					"data-testid": "settings-button",
+					children: "Settings"
+				})
 			}),
 			/* @__PURE__ */ jsxs("div", {
 				className: "sf-body",
 				children: [
-					/* @__PURE__ */ jsx(StatusRow, {
-						status,
-						now
+					/* @__PURE__ */ jsxs("div", {
+						className: `sf-status ${line.tone}`,
+						role: "status",
+						"data-testid": "status-line",
+						children: [/* @__PURE__ */ jsx(Dot, { tone: line.tone }), /* @__PURE__ */ jsx("span", { children: line.text })]
 					}),
-					error && /* @__PURE__ */ jsx("div", {
-						className: "sf-error",
-						role: "alert",
-						children: error
-					}),
-					/* @__PURE__ */ jsx(Plugs, {
+					status?.paused && /* @__PURE__ */ jsx(PulledBanner, {
 						status,
 						api,
-						onChange: (message, isError) => {
-							notify(message, { type: isError ? "error" : "success" });
-							refresh();
-						}
+						onChange: onPlugs
 					}),
-					/* @__PURE__ */ jsx("h2", {
+					showSetup && /* @__PURE__ */ jsxs(Card, {
+						className: "sf-setup",
+						"data-testid": "setup-card",
+						children: [/* @__PURE__ */ jsx(CardTitle, { children: "Set up your familiar" }), /* @__PURE__ */ jsx(SettingsForm, {
+							api,
+							status,
+							part: "setup",
+							onSaved: () => void refresh()
+						})]
+					}),
+					/* @__PURE__ */ jsxs("section", { children: [/* @__PURE__ */ jsxs("h2", {
 						className: "sf-section-title",
-						children: "WAITING FOR YOU"
-					}),
-					waiting === 0 ? /* @__PURE__ */ jsx(EmptyState, {
-						icon: "🕯️",
-						title: "No one is calling",
-						subtitle: `Calls to ${jack} appear here.`
+						children: ["Waiting for you", waiting > 0 && /* @__PURE__ */ jsx("span", {
+							className: "sf-count",
+							children: waiting
+						})]
+					}), waiting === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+						icon: /* @__PURE__ */ jsx(Candle, {}),
+						title: "Quiet for now.",
+						subtitle: `When someone tags ${jack}, their question appears here for you to approve.`,
+						action: /* @__PURE__ */ jsxs("p", {
+							className: "sf-hint-line",
+							children: [
+								"Ask “",
+								proper(jack),
+								" is the Client X release on track?” as Ana to try it."
+							]
+						}),
+						testId: "empty-state"
 					}) : /* @__PURE__ */ jsx("div", {
 						className: "sf-cards",
 						children: pending.map((call) => /* @__PURE__ */ jsx(CallCard, {
 							call,
+							now,
 							busy: busyIds.has(call.callId),
-							onApprove: (value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || "the caller"}.`),
-							onDeny: () => act(call.callId, () => api.deny(call.callId), "Denied. Nothing was sent.")
+							onSend: (value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || "the caller"}.`),
+							onSkip: () => act(call.callId, () => api.deny(call.callId), "Not answered. Nothing was sent.")
 						}, call.callId))
-					}),
-					/* @__PURE__ */ jsxs("div", {
-						className: "sf-grid",
-						children: [/* @__PURE__ */ jsx(Recent, { calls: recent }), /* @__PURE__ */ jsx(SettingsCard, {
-							api,
-							onSaved: () => void refresh()
-						})]
+					})] }),
+					/* @__PURE__ */ jsx(Recent, { calls: recent }),
+					settingsOpen && /* @__PURE__ */ jsx("div", {
+						ref: panelRef,
+						id: "sf-settings-panel",
+						children: /* @__PURE__ */ jsxs(Card, {
+							className: "sf-panel",
+							"data-testid": "settings-panel",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "sf-panel-head",
+									children: [/* @__PURE__ */ jsx(CardTitle, { children: "Settings" }), /* @__PURE__ */ jsx(Btn, {
+										onClick: () => setSettingsOpen(false),
+										children: "Close"
+									})]
+								}),
+								/* @__PURE__ */ jsx(SettingsForm, {
+									api,
+									status,
+									part: showSetup ? "more" : "all",
+									onSaved: () => void refresh()
+								}),
+								/* @__PURE__ */ jsx(Plugs, {
+									status,
+									api,
+									onChange: onPlugs
+								})
+							]
+						})
 					})
 				]
 			})

@@ -1,5 +1,6 @@
 // Local harness: renders the Familiar page in a minimal Crew-like shell with the SDK mocked.
-// `npm --prefix ui run harness`, then open the printed URL. Add `?ring=1` to see a toast for a new call.
+// `npm --prefix ui run harness`, then open the printed URL. Pick a state with `?state=setup`, `?state=call`,
+// `?state=empty` or `?state=pulled` (default call). Add `ring=1` to see a toast for a new call.
 import { createRoot } from 'react-dom/client'
 import App from '../src/App'
 import { ringAgain, useHarnessChrome } from './sdk-mock'

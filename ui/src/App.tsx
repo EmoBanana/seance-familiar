@@ -1,151 +1,243 @@
 import { useAppApi, useNavBadge, useNotify } from '@kirocrew/app-sdk'
 import { Badge, Btn, Card, CardTitle, EmptyState, Input, PageHeader } from '@kirocrew/app-sdk/ui'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { backend, describeError, type Backend, type Call, type Settings, type SettingsUpdate, type Status, type TestModelResult } from './api'
 import { CSS } from './style'
 
 const POLL_MS = 2000
 
-const REASONS: Record<string, string> = {
-  ollama_unreachable: 'The local model is not reachable. Pick the answer yourself.',
-  model_failed: 'The local model did not answer. Pick the answer yourself.',
-  invalid_reply: 'The local model gave no allowed answer. Pick the answer yourself.',
-  paused: 'Held because your plugs are pulled.',
-  send_failed: 'Sending failed. Try again.',
-}
-
-function ago(ms: number | null, now: number): string {
-  if (!ms) return 'never'
-  const s = Math.max(0, Math.round((now - ms) / 1000))
-  if (s < 60) return `${s}s ago`
-  const m = Math.round(s / 60)
-  return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`
-}
+// ── small helpers ──
 
 function clock(ms: number | null): string {
   if (!ms) return ''
   return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-function Candle({ count }: { count: number }) {
+/** "2:41", or "1 h 5 min" for long waits. */
+function countdown(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  if (s >= 3600) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** "@wenn" → "FAMILIAR_TOKEN_WENN", the variable in Séance Proxy's .env. */
+function tokenVar(jack: string): string {
+  return `FAMILIAR_TOKEN_${jack.replace(/^@/, '').replace(/[^A-Za-z0-9]/g, '_').toUpperCase() || 'WENN'}`
+}
+
+/** "@wenn" → "@Wenn", for the example question. */
+function proper(jack: string): string {
+  const name = jack.replace(/^@/, '')
+  return `@${name.charAt(0).toUpperCase()}${name.slice(1)}`
+}
+
+type Tone = 'ok' | 'wait' | 'off'
+
+function Tick() {
   return (
-    <span className="sf-candle" data-testid="candle" role="status" aria-label={`${count} waiting for you`}>
-      <svg width="22" height="34" viewBox="0 0 22 34" aria-hidden="true">
-        <ellipse className="sf-glow" cx="11" cy="9" rx="10" ry="9" fill="#f4d58d" opacity="0.5" />
-        <path className="sf-flame" d="M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z" fill="#ffb547" />
-        <path className="sf-flame" d="M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z" fill="#8bffcb" />
-        <rect x="10.4" y="14.5" width="1.2" height="3" fill="#3a2619" />
-        <rect x="6" y="17" width="10" height="16" rx="2" fill="#ede3cc" />
-        <path d="M6 19 Q8 21 9 19" stroke="#d8ccb2" fill="none" />
-      </svg>
-      {count} waiting
-    </span>
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M3 7.4 L5.8 10 L11 4.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
 
-function StatusRow({ status, now }: { status: Status | null; now: number }) {
-  if (!status) return <div className="sf-row sf-note">Waking the familiar...</div>
+function Candle() {
   return (
-    <div className="sf-row" data-testid="status-row">
-      <span className="sf-pill" title={status.lastError ?? status.exchangeUrl}>
-        <span className={`sf-lamp ${status.paused ? 'wait' : status.connected ? 'on' : 'off'}`} aria-hidden="true" />
-        Séance Proxy <b>{status.paused ? 'plugs pulled' : status.connected ? 'connected' : 'not connected'}</b>
-      </span>
-      <span className="sf-pill" title={status.ollamaHost}>
-        <span className={`sf-lamp ${status.ollamaReachable ? 'on' : 'off'}`} aria-hidden="true" />
-        Local model <b>{status.model}</b> <small>{status.ollamaReachable ? 'reachable' : 'not reachable'}</small>
-      </span>
-      <span className="sf-pill">
-        Last poll <b>{ago(status.lastPoll, now)}</b>
-      </span>
-      {status.lastError && !status.paused && <span className="sf-warn">{status.lastError}</span>}
-    </div>
+    <svg width="22" height="34" viewBox="0 0 22 34" aria-hidden="true">
+      <ellipse cx="11" cy="9" rx="10" ry="9" fill="#f4d58d" opacity="0.4" />
+      <path d="M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z" fill="#ffb547" />
+      <path d="M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z" fill="#8bffcb" />
+      <rect x="10.4" y="14.5" width="1.2" height="3" fill="#3a2619" />
+      <rect x="6" y="17" width="10" height="16" rx="2" fill="#ede3cc" />
+    </svg>
   )
 }
 
-function CallCard({ call, busy, onApprove, onDeny }: { call: Call; busy: boolean; onApprove: (value: string) => void; onDeny: () => void }) {
+function Dot({ tone }: { tone: Tone }) {
+  return <span className={`sf-dot ${tone}`} aria-hidden="true" />
+}
+
+// ── what is wrong, in words ──
+
+type ProblemKind = 'none' | 'no-token' | 'proxy' | 'token-refused' | 'other'
+
+/** Read the backend's last poll error. The backend's wording is the contract (backend/exchange.py, familiar.py). */
+function proxyProblem(status: Status): ProblemKind {
+  const err = status.lastError ?? ''
+  if (!status.tokenSet || /Add your familiar token/.test(err)) return 'no-token'
+  if (/refused the familiar token/.test(err)) return 'token-refused'
+  if (/could not be reached|answered \d+|not JSON/.test(err)) return 'proxy'
+  if (err) return 'other'
+  return 'none'
+}
+
+function proxyMessage(status: Status): string {
+  const err = status.lastError ?? ''
+  const code = err.match(/answered (\d+)/)?.[1]
+  if (code) return `Séance Proxy at ${status.exchangeUrl} answered with error ${code}. Check the URL and that Séance Proxy started cleanly.`
+  return `Séance Proxy isn't answering at ${status.exchangeUrl}. Is npm run dev:all running?`
+}
+
+function tokenRefusedMessage(jack: string): string {
+  return `Séance Proxy didn't accept this token. Copy ${tokenVar(jack)} from Séance Proxy's .env again and save.`
+}
+
+function ollamaMessage(host: string): string {
+  return `Ollama isn't answering at ${host}. Is Ollama running? Start it with ollama serve.`
+}
+
+function testMessage(test: TestModelResult, status: Status | null, model: string): string {
+  const host = status?.ollamaHost ?? 'the Ollama address'
+  if (test.ok) {
+    const fellBack = test.model && test.model !== model ? ` (${model} wasn't available, so the fallback answered)` : ''
+    return `${test.model} answered ${test.answer} in ${(test.ms / 1000).toFixed(1)} s${fellBack}.`
+  }
+  const name = test.model ?? model
+  if (test.reason === 'ollama_unreachable') return ollamaMessage(host)
+  if (test.reason === 'invalid_reply') return `${name} answered, but not with an allowed answer. Test again, or try another model.`
+  if (test.reason === 'model_failed') return `${name} didn't answer. Is it pulled? Run ollama pull ${name}, then test again.`
+  return test.reason ?? 'The test failed.'
+}
+
+function isReady(status: Status | null): boolean {
+  return !!status && status.tokenSet && status.connected && status.ollamaReachable
+}
+
+/** The one line under the title: all is well, or the most important problem and its fix. */
+function headline(status: Status | null, error: string | null): { tone: Tone; text: string } {
+  if (error) return { tone: 'off', text: error }
+  if (!status) return { tone: 'wait', text: 'Waking the familiar...' }
+  if (status.paused) return { tone: 'off', text: `Plugs pulled. Every line into ${status.jack} is closed until you press Resume.` }
+  switch (proxyProblem(status)) {
+    case 'no-token':
+      return { tone: 'off', text: `No familiar token yet. Paste ${tokenVar(status.jack)} from Séance Proxy's .env in step 2.` }
+    case 'proxy':
+      return { tone: 'off', text: proxyMessage(status) }
+    case 'token-refused':
+      return { tone: 'off', text: tokenRefusedMessage(status.jack) }
+    case 'other':
+      return { tone: 'off', text: `${status.lastError} Trying again every few seconds.` }
+    case 'none':
+      break
+  }
+  if (!status.connected) return { tone: 'wait', text: `Connecting to Séance Proxy at ${status.exchangeUrl}...` }
+  if (!status.ollamaReachable) return { tone: 'off', text: ollamaMessage(status.ollamaHost) }
+  return { tone: 'ok', text: `Listening for ${status.jack} · Séance Proxy connected · ${status.model} ready` }
+}
+
+// ── the call card ──
+
+function CallCard({ call, now, busy, onSend, onSkip }: { call: Call; now: number; busy: boolean; onSend: (value: string) => void; onSkip: () => void }) {
   const [choice, setChoice] = useState<string | null>(call.draft)
   useEffect(() => setChoice((c) => c ?? call.draft), [call.draft])
   const thinking = call.status === 'THINKING'
   const sending = call.status === 'SENDING' || busy
-  const reason = call.reason ? REASONS[call.reason] : null
+  const left = call.expiresAt ? call.expiresAt - now : null
+  const others = call.allowedAnswers.filter((a) => a !== call.draft)
+
+  const chip = (a: string, big = false) => (
+    <button
+      key={a}
+      type="button"
+      className={`sf-chip ${big ? 'big' : ''}`}
+      aria-pressed={choice === a}
+      disabled={sending}
+      onClick={() => setChoice(a)}
+      data-testid={a === call.draft ? 'draft-chip' : undefined}
+    >
+      {a}
+    </button>
+  )
+
   return (
-    <Card className={`sf-card ${call.askFirst ? 'ask' : ''}`} data-testid="pending-call">
+    <Card className="sf-card" data-testid="pending-call">
       <div className="sf-card-head">
         <span>
-          <span className="sf-from">{call.caller || 'Someone'}</span> <span className="sf-topic">· {call.topic}</span>
+          <span className="sf-from">{call.caller || 'Someone'}</span> is asking <span className="sf-topic">· {call.topic}</span>
         </span>
-        <span className="sf-meta">{call.askFirst ? 'asks first' : 'answers itself'} · {clock(call.queuedAt ?? call.seenAt)}</span>
+        {left !== null && (
+          <span className={`sf-timer ${left < 30_000 ? 'soon' : ''}`} data-testid="countdown">
+            {left > 0 ? `Expires in ${countdown(left)}` : 'Expiring now'}
+          </span>
+        )}
       </div>
-      <p className="sf-question">{call.question}</p>
+
+      <p className="sf-question">“{call.question}”</p>
+
       {thinking ? (
-        <p className="sf-note">Reading your notes...</p>
-      ) : (
+        <p className="sf-note">Your familiar is reading your notes...</p>
+      ) : call.draft ? (
         <>
-          <div className="sf-label">{call.draft ? 'DRAFT ANSWER' : 'PICK THE ANSWER'}</div>
-          <div className="sf-chips" role="group" aria-label="Allowed answers">
-            {call.allowedAnswers.map((a) => (
-              <button
-                key={a}
-                type="button"
-                className="sf-chip"
-                aria-pressed={choice === a}
-                disabled={sending}
-                onClick={() => setChoice(a)}
-                data-testid={a === call.draft ? 'draft-chip' : undefined}
-              >
-                {a}
-                {a === call.draft && <span className="sf-draft-tag">draft{call.confidence ? ` · ${call.confidence}` : ''}</span>}
-              </button>
-            ))}
+          <div>
+            <div className="sf-label">Your familiar suggests</div>
+            <div className="sf-suggest">
+              {chip(call.draft, true)}
+              {call.confidence && <span className="sf-confidence">{call.confidence} confidence</span>}
+            </div>
           </div>
-          {reason && <p className={call.reason === 'paused' ? 'sf-note' : 'sf-warn'}>{reason}</p>}
+          {others.length > 0 && (
+            <div className="sf-switch-to">
+              <span className="sf-note">Or switch to</span>
+              <div className="sf-chips" role="group" aria-label="Other allowed answers">
+                {others.map((a) => chip(a))}
+              </div>
+            </div>
+          )}
         </>
+      ) : (
+        <div>
+          <div className="sf-label">The local model didn't answer. Pick one:</div>
+          <div className="sf-chips" role="group" aria-label="Allowed answers">
+            {call.allowedAnswers.map((a) => chip(a))}
+          </div>
+        </div>
       )}
-      <div className="sf-actions">
-        <span className="sf-meta" style={{ marginRight: 'auto' }}>
-          Bits left <b style={{ color: 'var(--sf-text)' }}>{call.bitsLeft || '?'}</b>
-        </span>
-        <Btn onClick={onDeny} disabled={sending}>
-          Deny
+
+      {call.reason === 'paused' && <p className="sf-note">Held while your plugs are pulled.</p>}
+      {call.reason === 'send_failed' && <p className="sf-warn">Sending failed. Try again.</p>}
+
+      <div className="sf-actions start">
+        <Btn primary busy={sending} disabled={thinking || sending || !choice} onClick={() => choice && onSend(choice)}>
+          {choice ? `Send ${choice}` : 'Pick an answer'}
         </Btn>
-        <Btn primary busy={sending} disabled={thinking || sending || !choice} onClick={() => choice && onApprove(choice)}>
-          Approve
+        <Btn onClick={onSkip} disabled={sending}>
+          Don't answer
         </Btn>
       </div>
     </Card>
   )
 }
 
+// ── recent calls ──
+
 function decisionBadge(call: Call) {
   if (call.status === 'SENT') return <Badge variant="ok">{call.decision ?? 'SENT'}</Badge>
-  if (call.status === 'DENIED') return <Badge variant="muted">DENIED</Badge>
+  if (call.status === 'DENIED') return <Badge variant="muted">NOT ANSWERED</Badge>
   return <Badge variant="warn">{call.decision === 'NOT_QUEUED' ? 'GONE' : 'EXPIRED'}</Badge>
 }
 
 function Recent({ calls }: { calls: Call[] }) {
+  if (calls.length === 0) return null
   return (
-    <Card>
-      <CardTitle>Recent calls</CardTitle>
-      {calls.length === 0 ? (
-        <p className="sf-note">Nothing answered yet.</p>
-      ) : (
-        <ul className="sf-recent" data-testid="recent">
-          {calls.map((c) => (
-            <li key={c.callId}>
-              <span className="sf-meta">{clock(c.handledAt)}</span>
-              <span className="sf-who" title={c.question}>
-                {c.caller} · <span className="sf-topic">{c.topic}</span>
-              </span>
-              <span className="sf-value">{c.value ?? '—'}</span>
-              {decisionBadge(c)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <section>
+      <h2 className="sf-section-title">Recent calls</h2>
+      <ul className="sf-recent" data-testid="recent">
+        {calls.map((c) => (
+          <li key={c.callId}>
+            <span className="sf-meta">{clock(c.handledAt)}</span>
+            <span className="sf-who" title={c.question}>
+              {c.caller} · <span className="sf-topic">{c.topic}</span>
+            </span>
+            <span className="sf-value">{c.value ?? '—'}</span>
+            {decisionBadge(c)}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
+
+// ── pull my plugs ──
 
 function Plugs({ status, api, onChange }: { status: Status | null; api: Backend; onChange: (message: string, error?: boolean) => void }) {
   const [confirming, setConfirming] = useState(false)
@@ -181,7 +273,7 @@ function Plugs({ status, api, onChange }: { status: Status | null; api: Backend;
     <div className={`sf-plugs ${paused ? 'pulled' : ''}`} data-testid="plugs">
       <div>
         <div className="sf-plugs-title" id="sf-plugs-label">
-          Pull my plugs
+          Emergency: pull my plugs
         </div>
         <div className="sf-note">
           {paused
@@ -220,16 +312,67 @@ function Plugs({ status, api, onChange }: { status: Status | null; api: Backend;
   )
 }
 
-const FIELDS: { key: keyof SettingsUpdate; label: string; hint?: string; wide?: boolean; type?: string }[] = [
-  { key: 'exchangeUrl', label: 'Séance Proxy URL', wide: true },
-  { key: 'jack', label: 'Jack' },
-  { key: 'pollSeconds', label: 'Poll every (seconds)', type: 'number' },
-  { key: 'notesDir', label: 'Notes folder', hint: 'Read only by the local model on this Mac.', wide: true },
-  { key: 'ollamaHost', label: 'Ollama host' },
-  { key: 'ollamaModel', label: 'Model' },
-]
+function PulledBanner({ status, api, onChange }: { status: Status; api: Backend; onChange: (message: string, error?: boolean) => void }) {
+  const [busy, setBusy] = useState(false)
+  const resume = async () => {
+    setBusy(true)
+    try {
+      await api.resume()
+      onChange('Listening again.')
+    } catch (err) {
+      onChange(describeError(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="sf-banner" role="alert" data-testid="pulled-banner">
+      <div>
+        <div className="sf-banner-title">Your plugs are pulled</div>
+        <div>Every line into {status.jack} is closed. Nothing is answered until you resume.</div>
+      </div>
+      <Btn primary busy={busy} onClick={resume}>
+        Resume
+      </Btn>
+    </div>
+  )
+}
 
-function SettingsCard({ api, onSaved }: { api: Backend; onSaved: () => void }) {
+// ── settings: the setup steps and More settings ──
+
+type Field = 'exchangeUrl' | 'jack' | 'ollamaModel' | 'ollamaHost' | 'notesDir' | 'pollSeconds'
+
+const LABELS: Record<Field, { label: string; placeholder?: string; hint?: string; type?: string }> = {
+  exchangeUrl: { label: 'Séance Proxy URL', placeholder: 'http://localhost:3000' },
+  jack: { label: 'Your jack', placeholder: '@wenn' },
+  ollamaModel: { label: 'Model', placeholder: 'gemma4:12b' },
+  ollamaHost: { label: 'Ollama address', placeholder: 'http://127.0.0.1:11434' },
+  notesDir: { label: 'Notes folder', hint: 'Read only by the local model on this Mac. Nothing in it leaves this Mac.' },
+  pollSeconds: { label: 'Check for calls every (seconds)', type: 'number', placeholder: '2' },
+}
+const STEP_FIELDS: Field[] = ['exchangeUrl', 'jack', 'ollamaModel', 'ollamaHost']
+const MORE_FIELDS: Field[] = ['notesDir', 'pollSeconds']
+
+type StepState = 'done' | 'fail' | 'todo'
+
+function Step({ n, title, state, message, children }: { n: number; title: string; state: StepState; message: string | null; children: ReactNode }) {
+  return (
+    <li className={`sf-step ${state}`} data-testid={`step-${n}`} data-state={state}>
+      <span className="sf-step-mark" aria-label={state === 'done' ? 'Done' : state === 'fail' ? 'Needs attention' : `Step ${n}`}>
+        {state === 'done' ? <Tick /> : state === 'fail' ? '!' : n}
+      </span>
+      <div className="sf-step-body">
+        <div className="sf-step-title">{title}</div>
+        {children}
+        {message && <p className={state === 'fail' ? 'sf-warn' : 'sf-note'}>{message}</p>}
+      </div>
+    </li>
+  )
+}
+
+function SettingsForm({ api, status, part, onSaved }: { api: Backend; status: Status | null; part: 'setup' | 'all' | 'more'; onSaved: () => void }) {
+  const fields = useMemo(() => (part === 'setup' ? STEP_FIELDS : part === 'more' ? MORE_FIELDS : [...STEP_FIELDS, ...MORE_FIELDS]), [part])
+  const showSteps = part !== 'more'
   const [saved, setSaved] = useState<Settings | null>(null)
   const [form, setForm] = useState<Record<string, string>>({})
   const [token, setToken] = useState('')
@@ -238,51 +381,48 @@ function SettingsCard({ api, onSaved }: { api: Backend; onSaved: () => void }) {
   const [test, setTest] = useState<TestModelResult | null>(null)
   const [testing, setTesting] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const cfg = await api.config()
-      setSaved(cfg)
-      setForm(Object.fromEntries(FIELDS.map((f) => [f.key, String(cfg[f.key as keyof Settings] ?? '')])))
-    } catch (err) {
-      setMessage({ text: describeError(err), error: true })
-    }
-  }, [api])
+  const fill = useCallback((cfg: Settings) => {
+    setSaved(cfg)
+    setForm(Object.fromEntries(fields.map((f) => [f, String(cfg[f] ?? '')])))
+  }, [fields])
+
   useEffect(() => {
-    void load()
-  }, [load])
+    api.config().then(fill, (err: unknown) => setMessage({ text: describeError(err), error: true }))
+  }, [api, fill])
 
   const changes = useMemo(() => {
     const out: SettingsUpdate = {}
     if (!saved) return out
-    for (const f of FIELDS) {
-      const value = form[f.key] ?? ''
-      if (value !== String(saved[f.key as keyof Settings] ?? '')) {
-        ;(out as Record<string, unknown>)[f.key] = f.type === 'number' ? Number(value) : value
-      }
+    for (const f of fields) {
+      const value = (form[f] ?? '').trim()
+      if (value !== String(saved[f] ?? '')) (out as Record<string, unknown>)[f] = LABELS[f].type === 'number' ? Number(value) : value
     }
-    if (token.trim()) out.familiarToken = token.trim()
+    if (showSteps && token.trim()) out.familiarToken = token.trim()
     return out
-  }, [form, saved, token])
+  }, [fields, form, saved, showSteps, token])
   const dirty = Object.keys(changes).length > 0
+  const changed = (...keys: (keyof SettingsUpdate)[]) => keys.some((k) => k in changes)
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setBusy(true)
     setMessage(null)
     try {
-      const cfg = await api.saveConfig(changes)
-      setSaved(cfg)
-      setForm(Object.fromEntries(FIELDS.map((f) => [f.key, String(cfg[f.key as keyof Settings] ?? '')])))
+      fill(await api.saveConfig(changes))
       setToken('')
-      setMessage({ text: 'Saved.' })
+      setMessage({ text: showSteps ? 'Saved. Checking the connection...' : 'Saved.' })
       onSaved()
+      return true
     } catch (err) {
       setMessage({ text: describeError(err), error: true })
+      return false
     } finally {
       setBusy(false)
     }
   }
 
+  // Test what is on screen: save first when there are unsaved changes.
   const runTest = async () => {
+    if (dirty && !(await save())) return
     setTesting(true)
     setTest(null)
     try {
@@ -291,57 +431,132 @@ function SettingsCard({ api, onSaved }: { api: Backend; onSaved: () => void }) {
       setTest({ ok: false, model: null, reason: describeError(err), ms: 0 })
     } finally {
       setTesting(false)
+      onSaved()
     }
   }
 
+  const input = (f: Field) => (
+    <div key={f} className="sf-field">
+      <label htmlFor={`sf-${part}-${f}`}>{LABELS[f].label}</label>
+      <Input
+        id={`sf-${part}-${f}`}
+        type={LABELS[f].type ?? 'text'}
+        value={form[f] ?? ''}
+        placeholder={LABELS[f].placeholder}
+        onChange={(e) => setForm((prev) => ({ ...prev, [f]: e.target.value }))}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      {LABELS[f].hint && <span className="sf-hint">{LABELS[f].hint}</span>}
+    </div>
+  )
+
+  // Each step's tick, or why it isn't ticked yet.
+  const jack = saved?.jack ?? status?.jack ?? '@wenn'
+  const problem = status ? proxyProblem(status) : 'none'
+  const step1: [StepState, string | null] = changed('exchangeUrl', 'jack')
+    ? ['todo', 'Save to check.']
+    : !status
+      ? ['todo', null]
+      : status.connected || problem === 'token-refused'
+        ? ['done', null]
+        : problem === 'proxy'
+          ? ['fail', proxyMessage(status)]
+          : problem === 'no-token'
+            ? ['todo', 'Checked once your token is saved.']
+            : ['todo', 'Checking...']
+  const step2: [StepState, string | null] = changed('familiarToken')
+    ? ['todo', 'Save to check.']
+    : !status
+      ? ['todo', null]
+      : !status.tokenSet
+        ? ['todo', null]
+        : problem === 'token-refused'
+          ? ['fail', tokenRefusedMessage(jack)]
+          : status.connected
+            ? ['done', null]
+            : problem === 'proxy'
+              ? ['todo', 'Saved. Checked once Séance Proxy answers.']
+              : ['todo', 'Checking...']
+  const model = saved?.ollamaModel || status?.model || 'gemma4:12b'
+  const step3: [StepState, string | null] = changed('ollamaModel', 'ollamaHost')
+    ? ['todo', 'Save or test to check.']
+    : test
+      ? [test.ok ? 'done' : 'fail', testMessage(test, status, model)]
+      : !status
+        ? ['todo', null]
+        : status.ollamaReachable
+          ? ['done', 'Ollama is answering. Test model checks that the model itself replies.']
+          : ['fail', ollamaMessage(status.ollamaHost)]
+
+  const more = (
+    <div className="sf-form">
+      {MORE_FIELDS.map(input)}
+    </div>
+  )
+
   return (
-    <Card>
-      <CardTitle>Settings</CardTitle>
-      <div className="sf-form">
-        {FIELDS.map((f) => (
-          <div key={f.key} className={`sf-field ${f.wide ? 'wide' : ''}`}>
-            <label htmlFor={`sf-${f.key}`}>{f.label}</label>
-            <Input
-              id={`sf-${f.key}`}
-              type={f.type ?? 'text'}
-              value={form[f.key] ?? ''}
-              onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
-              autoComplete="off"
-              spellCheck={false}
-            />
-            {f.hint && <span className="sf-hint">{f.hint}</span>}
-          </div>
-        ))}
-        <div className="sf-field wide">
-          <label htmlFor="sf-token">Familiar token</label>
-          <Input
-            id="sf-token"
-            type="password"
-            value={token}
-            placeholder={saved?.tokenSet ? 'Saved · type to replace' : 'Not set'}
-            onChange={(e) => setToken(e.target.value)}
-            autoComplete="new-password"
-          />
-          <span className="sf-hint">Must equal FAMILIAR_TOKEN_WENN in Séance Proxy's .env. Never shown again.</span>
+    <div className="sf-settings">
+      {showSteps && (
+        <ol className="sf-steps">
+          <Step n={1} title="Séance Proxy URL and your jack" state={step1[0]} message={step1[1]}>
+            <div className="sf-form">
+              {input('exchangeUrl')}
+              {input('jack')}
+            </div>
+          </Step>
+          <Step n={2} title="Paste your familiar token" state={step2[0]} message={step2[1]}>
+            <div className="sf-field">
+              <label htmlFor={`sf-${part}-token`}>Familiar token</label>
+              <Input
+                id={`sf-${part}-token`}
+                type="password"
+                value={token}
+                placeholder={saved?.tokenSet ? 'Saved · paste a new one to replace it' : 'Paste the token'}
+                onChange={(e) => setToken(e.target.value)}
+                autoComplete="new-password"
+              />
+              <span className="sf-hint">
+                The {tokenVar(jack)} value from Séance Proxy's .env. It is never shown again.
+              </span>
+            </div>
+          </Step>
+          <Step n={3} title="The local model" state={step3[0]} message={step3[1]}>
+            <div className="sf-form">
+              {input('ollamaModel')}
+              {input('ollamaHost')}
+            </div>
+            <div className="sf-actions start">
+              <Btn busy={testing} disabled={busy} onClick={runTest} data-testid="test-model">
+                Test model
+              </Btn>
+            </div>
+          </Step>
+        </ol>
+      )}
+      {part === 'all' && (
+        <details className="sf-more">
+          <summary>More settings</summary>
+          {more}
+        </details>
+      )}
+      {part === 'more' && (
+        <div className="sf-more">
+          <div className="sf-more-title">More settings</div>
+          {more}
         </div>
-      </div>
-      <div className="sf-actions" style={{ marginTop: 12 }}>
-        {message && <span className={message.error ? 'sf-warn' : 'sf-note'} style={{ marginRight: 'auto' }}>{message.text}</span>}
-        {test && (
-          <span className={test.ok ? 'sf-note' : 'sf-warn'} data-testid="test-result" style={{ marginRight: message ? 0 : 'auto' }}>
-            {test.ok ? `${test.model} answered ${test.answer} in ${(test.ms / 1000).toFixed(1)} s` : `Test failed: ${REASONS[test.reason ?? ''] ?? test.reason}`}
-          </span>
-        )}
-        <Btn busy={testing} onClick={runTest}>
-          Test model
-        </Btn>
-        <Btn primary busy={busy} disabled={!dirty || busy} onClick={save}>
+      )}
+      <div className="sf-actions start">
+        <Btn primary busy={busy} disabled={!dirty || busy} onClick={() => void save()}>
           Save
         </Btn>
+        {message && <span className={message.error ? 'sf-warn' : 'sf-note'}>{message.text}</span>}
       </div>
-    </Card>
+    </div>
   )
 }
+
+// ── the page ──
 
 export default function SeanceFamiliar() {
   const sdkApi = useAppApi()
@@ -354,8 +569,13 @@ export default function SeanceFamiliar() {
   const [error, setError] = useState<string | null>(null)
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
   const [now, setNow] = useState(() => Date.now())
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  // Once connected, the setup card stays away for this visit, so saving a setting
+  // (which reconnects) doesn't flash it back. A missing token always brings it back.
+  const [setupDone, setSetupDone] = useState(false)
   const known = useRef<Set<string> | null>(null)
   const inFlight = useRef(false)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return
@@ -379,7 +599,6 @@ export default function SeanceFamiliar() {
       setError(describeError(err))
     } finally {
       inFlight.current = false
-      setNow(Date.now())
     }
   }, [api, notify])
 
@@ -389,8 +608,31 @@ export default function SeanceFamiliar() {
     return () => clearInterval(timer)
   }, [refresh])
 
+  // The countdowns tick every second.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const ready = isReady(status)
+  const showSetup = !!status && (!status.tokenSet || (!setupDone && !ready))
+  const setupShown = useRef(false)
+  useEffect(() => {
+    if (showSetup) setupShown.current = true
+  }, [showSetup])
+  useEffect(() => {
+    if (ready && !setupDone) {
+      setSetupDone(true)
+      if (setupShown.current) notify('Your familiar is connected.', { type: 'success' })
+    }
+  }, [ready, setupDone, notify])
+
   const waiting = pending.length
   useEffect(() => setBadge(waiting), [waiting, setBadge])
+
+  useEffect(() => {
+    if (settingsOpen) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [settingsOpen])
 
   const act = async (id: string, run: () => Promise<unknown>, done: string) => {
     setBusyIds((prev) => new Set(prev).add(id))
@@ -409,50 +651,81 @@ export default function SeanceFamiliar() {
     }
   }
 
+  const onPlugs = (message: string, isError?: boolean) => {
+    notify(message, { type: isError ? 'error' : 'success' })
+    void refresh()
+  }
+
   const jack = status?.jack ?? '@wenn'
+  const line = headline(status, error)
   return (
     <div className="sf-root">
       <style>{CSS}</style>
       <PageHeader
-        title={`Séance Familiar · ${jack}`}
-        subtitle="Your notes stay on this Mac. One allowed answer per call leaves."
-        actions={waiting > 0 ? <Candle count={waiting} /> : undefined}
+        title="Séance Familiar"
+        actions={
+          <Btn onClick={() => setSettingsOpen((o) => !o)} aria-expanded={settingsOpen} aria-controls="sf-settings-panel" data-testid="settings-button">
+            Settings
+          </Btn>
+        }
       />
       <div className="sf-body">
-        <StatusRow status={status} now={now} />
-        {error && (
-          <div className="sf-error" role="alert">
-            {error}
-          </div>
-        )}
-        <Plugs
-          status={status}
-          api={api}
-          onChange={(message, isError) => {
-            notify(message, { type: isError ? 'error' : 'success' })
-            void refresh()
-          }}
-        />
-        <h2 className="sf-section-title">WAITING FOR YOU</h2>
-        {waiting === 0 ? (
-          <EmptyState icon="🕯️" title="No one is calling" subtitle={`Calls to ${jack} appear here.`} />
-        ) : (
-          <div className="sf-cards">
-            {pending.map((call) => (
-              <CallCard
-                key={call.callId}
-                call={call}
-                busy={busyIds.has(call.callId)}
-                onApprove={(value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || 'the caller'}.`)}
-                onDeny={() => act(call.callId, () => api.deny(call.callId), 'Denied. Nothing was sent.')}
-              />
-            ))}
-          </div>
-        )}
-        <div className="sf-grid">
-          <Recent calls={recent} />
-          <SettingsCard api={api} onSaved={() => void refresh()} />
+        <div className={`sf-status ${line.tone}`} role="status" data-testid="status-line">
+          <Dot tone={line.tone} />
+          <span>{line.text}</span>
         </div>
+
+        {status?.paused && <PulledBanner status={status} api={api} onChange={onPlugs} />}
+
+        {showSetup && (
+          <Card className="sf-setup" data-testid="setup-card">
+            <CardTitle>Set up your familiar</CardTitle>
+            <SettingsForm api={api} status={status} part="setup" onSaved={() => void refresh()} />
+          </Card>
+        )}
+
+        <section>
+          <h2 className="sf-section-title">
+            Waiting for you{waiting > 0 && <span className="sf-count">{waiting}</span>}
+          </h2>
+          {waiting === 0 ? (
+            <EmptyState
+              icon={<Candle />}
+              title="Quiet for now."
+              subtitle={`When someone tags ${jack}, their question appears here for you to approve.`}
+              action={<p className="sf-hint-line">Ask “{proper(jack)} is the Client X release on track?” as Ana to try it.</p>}
+              testId="empty-state"
+            />
+          ) : (
+            <div className="sf-cards">
+              {pending.map((call) => (
+                <CallCard
+                  key={call.callId}
+                  call={call}
+                  now={now}
+                  busy={busyIds.has(call.callId)}
+                  onSend={(value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || 'the caller'}.`)}
+                  onSkip={() => act(call.callId, () => api.deny(call.callId), 'Not answered. Nothing was sent.')}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <Recent calls={recent} />
+
+        {settingsOpen && (
+          <div ref={panelRef} id="sf-settings-panel">
+            <Card className="sf-panel" data-testid="settings-panel">
+              <div className="sf-panel-head">
+                <CardTitle>Settings</CardTitle>
+                <Btn onClick={() => setSettingsOpen(false)}>Close</Btn>
+              </div>
+              <SettingsForm api={api} status={status} part={showSetup ? 'more' : 'all'} onSaved={() => void refresh()} />
+              <Plugs status={status} api={api} onChange={onPlugs} />
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   )
