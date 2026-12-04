@@ -1,5 +1,5 @@
-import { useAppApi, useNavBadge, useNotify } from '@kirocrew/app-sdk'
-import { Badge, Btn, Card, CardTitle, EmptyState, Input, PageHeader } from '@kirocrew/app-sdk/ui'
+import { useAppApi, useNavBadge, useNotify, useTheme } from '@kirocrew/app-sdk'
+import { Badge, Btn, Card, CardTitle, Input } from '@kirocrew/app-sdk/ui'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { backend, describeError, type Backend, type Call, type Settings, type SettingsUpdate, type Status, type TestModelResult } from './api'
 import { CSS } from './style'
@@ -43,12 +43,21 @@ function Tick() {
 
 function Candle() {
   return (
-    <svg width="22" height="34" viewBox="0 0 22 34" aria-hidden="true">
-      <ellipse cx="11" cy="9" rx="10" ry="9" fill="#f4d58d" opacity="0.4" />
-      <path d="M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z" fill="#ffb547" />
-      <path d="M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z" fill="#8bffcb" />
-      <rect x="10.4" y="14.5" width="1.2" height="3" fill="#3a2619" />
-      <rect x="6" y="17" width="10" height="16" rx="2" fill="#ede3cc" />
+    <svg className="sf-candle" width="44" height="68" viewBox="0 0 22 34" aria-hidden="true">
+      <defs>
+        <radialGradient id="sf-candle-halo">
+          <stop offset="0%" stopColor="#ffe08a" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#ffb547" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#ffb547" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="11" cy="9" rx="11" ry="10" fill="url(#sf-candle-halo)" />
+      <g className="sf-flame">
+        <path d="M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z" fill="#ff9f1c" />
+        <path d="M11 5 C12.8 8.5 13.4 10.4 12.5 12.5 C12 13.5 11.5 13.9 11 13.9 C10.5 13.9 10 13.5 9.5 12.5 C8.6 10.4 9.2 8.5 11 5 Z" fill="#ffe08a" />
+      </g>
+      <rect x="10.4" y="14.5" width="1.2" height="3" fill="var(--sf-wick)" />
+      <rect x="6" y="17" width="10" height="16" rx="2" fill="var(--sf-wax)" stroke="var(--sf-wax-edge)" strokeWidth="0.6" />
     </svg>
   )
 }
@@ -122,7 +131,7 @@ function headline(status: Status | null, error: string | null): { tone: Tone; te
   }
   if (!status.connected) return { tone: 'wait', text: `Connecting to Séance Proxy at ${status.exchangeUrl}...` }
   if (!status.ollamaReachable) return { tone: 'off', text: ollamaMessage(status.ollamaHost) }
-  return { tone: 'ok', text: `Listening for ${status.jack} · Séance Proxy connected · ${status.model} ready` }
+  return { tone: 'ok', text: `Listening for ${status.jack} · Séance Proxy connected` }
 }
 
 // ── the call card ──
@@ -217,23 +226,49 @@ function decisionBadge(call: Call) {
 }
 
 function Recent({ calls }: { calls: Call[] }) {
-  if (calls.length === 0) return null
   return (
     <section>
       <h2 className="sf-section-title">Recent calls</h2>
-      <ul className="sf-recent" data-testid="recent">
-        {calls.map((c) => (
-          <li key={c.callId}>
-            <span className="sf-meta">{clock(c.handledAt)}</span>
-            <span className="sf-who" title={c.question}>
-              {c.caller} · <span className="sf-topic">{c.topic}</span>
-            </span>
-            <span className="sf-value">{c.value ?? '—'}</span>
-            {decisionBadge(c)}
-          </li>
-        ))}
-      </ul>
+      {calls.length === 0 ? (
+        <p className="sf-note" data-testid="recent-empty">
+          No calls yet.
+        </p>
+      ) : (
+        <ul className="sf-recent" data-testid="recent">
+          {calls.map((c) => (
+            <li key={c.callId}>
+              <span className="sf-meta">{clock(c.handledAt)}</span>
+              <span className="sf-who" title={c.question}>
+                {c.caller} · <span className="sf-topic">{c.topic}</span>
+              </span>
+              <span className="sf-value">{c.value ?? '—'}</span>
+              {decisionBadge(c)}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
+  )
+}
+
+// ── nothing waiting ──
+
+function Quiet({ jack }: { jack: string }) {
+  return (
+    <div className="sf-empty" data-testid="empty-state">
+      <Candle />
+      <div className="sf-empty-title">Quiet for now.</div>
+      <div className="sf-empty-sub">When someone tags {jack}, their question appears here for you to approve.</div>
+      <p className="sf-hint-line">Ask “{proper(jack)} is the Client X release on track?” as Ana to try it.</p>
+      <div className="sf-how" data-testid="how-it-works">
+        <h3 className="sf-how-title">How your familiar works</h3>
+        <ol>
+          <li>1 · Someone tags {jack} in Slack.</li>
+          <li>2 · Your familiar drafts one allowed answer from your notes, on this Mac.</li>
+          <li>3 · You press Send. Only that answer crosses.</li>
+        </ol>
+      </div>
+    </div>
   )
 }
 
@@ -560,6 +595,7 @@ function SettingsForm({ api, status, part, onSaved }: { api: Backend; status: St
 
 export default function SeanceFamiliar() {
   const sdkApi = useAppApi()
+  const theme = useTheme()
   const api = useMemo(() => backend(sdkApi), [sdkApi])
   const notify = useNotify()
   const setBadge = useNavBadge()
@@ -659,20 +695,17 @@ export default function SeanceFamiliar() {
   const jack = status?.jack ?? '@wenn'
   const line = headline(status, error)
   return (
-    <div className="sf-root">
+    <div className="sf-root" data-sf-theme={theme.mode === 'light' ? 'light' : 'dark'}>
       <style>{CSS}</style>
-      <PageHeader
-        title="Séance Familiar"
-        actions={
+      <div className="sf-body">
+        <div className="sf-top">
+          <div className={`sf-status ${line.tone}`} role="status" data-testid="status-line">
+            <Dot tone={line.tone} />
+            <span>{line.text}</span>
+          </div>
           <Btn onClick={() => setSettingsOpen((o) => !o)} aria-expanded={settingsOpen} aria-controls="sf-settings-panel" data-testid="settings-button">
             Settings
           </Btn>
-        }
-      />
-      <div className="sf-body">
-        <div className={`sf-status ${line.tone}`} role="status" data-testid="status-line">
-          <Dot tone={line.tone} />
-          <span>{line.text}</span>
         </div>
 
         {status?.paused && <PulledBanner status={status} api={api} onChange={onPlugs} />}
@@ -689,13 +722,7 @@ export default function SeanceFamiliar() {
             Waiting for you{waiting > 0 && <span className="sf-count">{waiting}</span>}
           </h2>
           {waiting === 0 ? (
-            <EmptyState
-              icon={<Candle />}
-              title="Quiet for now."
-              subtitle={`When someone tags ${jack}, their question appears here for you to approve.`}
-              action={<p className="sf-hint-line">Ask “{proper(jack)} is the Client X release on track?” as Ana to try it.</p>}
-              testId="empty-state"
-            />
+            <Quiet jack={jack} />
           ) : (
             <div className="sf-cards">
               {pending.map((call) => (

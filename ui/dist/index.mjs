@@ -1,5 +1,5 @@
-import { useAppApi, useNavBadge, useNotify } from "@kirocrew/app-sdk";
-import { Badge, Btn, Card, CardTitle, EmptyState, Input, PageHeader } from "@kirocrew/app-sdk/ui";
+import { useAppApi, useNavBadge, useNotify, useTheme } from "@kirocrew/app-sdk";
+import { Badge, Btn, Card, CardTitle, Input } from "@kirocrew/app-sdk/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/api.ts
@@ -31,7 +31,7 @@ function describeError(err) {
 }
 // src/style.ts
 var CSS = `
-.sf-root {
+.sf-root[data-sf-theme="dark"] {
   --sf-bg: #0c0a09;
   --sf-card: #1b110b;
   --sf-raised: #2a1a11;
@@ -41,53 +41,113 @@ var CSS = `
   --sf-body: #d8ccb2;
   --sf-muted: #b5a88e;
   --sf-ecto: #8bffcb;
+  --sf-ecto-fg: #0c0a09;
   --sf-brass: #d8b36a;
   --sf-gilt: #f4d58d;
   --sf-amber: #ffb547;
   --sf-red: #ff5a6a;
   --sf-red-text: #ff8a95;
-  --bg: var(--sf-bg);
-  --card: var(--sf-card);
-  --border: var(--sf-line);
-  --text: var(--sf-text);
-  --muted: var(--sf-muted);
-  --accent: var(--sf-ecto);
-  --accent-fg: var(--sf-bg);
-  --accent-subtle: rgba(139, 255, 203, 0.12);
-  --danger: var(--sf-red);
-  --danger-subtle: rgba(255, 90, 106, 0.14);
-  --ok: var(--sf-ecto);
+  --sf-dot-idle: #5a4635;
+  --sf-switch-bg: #2a1215;
+  --sf-wax: #ede3cc;
+  --sf-wax-edge: #b5a88e;
+  --sf-wick: #3a2619;
+  --sf-halo: #ffb547;
+  --sf-glow: rgba(139, 255, 203, 0.06);
   color-scheme: dark;
-  background: radial-gradient(1200px 500px at 10% -10%, rgba(139, 255, 203, 0.06), transparent 60%), var(--sf-bg);
+}
+.sf-root[data-sf-theme="light"] {
+  --sf-bg: #f3ead6;
+  --sf-card: #fbf5e8;
+  --sf-raised: #fffaf0;
+  --sf-line: #dccaa5;
+  --sf-line-strong: #b89c6a;
+  --sf-text: #22170e;
+  --sf-body: #3a2a1c;
+  --sf-muted: #65513b;
+  --sf-ecto: #0b6b45;
+  --sf-ecto-fg: #fffaf0;
+  --sf-brass: #7a5617;
+  --sf-gilt: #5e420f;
+  --sf-amber: #8f4a00;
+  --sf-red: #b3261e;
+  --sf-red-text: #9c1c24;
+  --sf-dot-idle: #b89c6a;
+  --sf-switch-bg: #f6dcd8;
+  --sf-wax: #fffaf0;
+  --sf-wax-edge: #b89c6a;
+  --sf-wick: #3a2619;
+  --sf-halo: #ffb547;
+  --sf-glow: rgba(255, 181, 71, 0.10);
+  color-scheme: light;
+}
+.sf-root {
+  /* Crew's tokens, from our palette, for the SDK components inside the page. */
+  --bg: var(--sf-bg);
+  --bg-elevated: var(--sf-bg);
+  --bg-hover: var(--sf-raised);
+  --card: var(--sf-card);
+  --card-fg: var(--sf-body);
+  --text: var(--sf-text);
+  --text-strong: var(--sf-text);
+  --muted: var(--sf-muted);
+  --muted-strong: var(--sf-body);
+  --border: var(--sf-line);
+  --border-strong: var(--sf-line-strong);
+  --accent: var(--sf-ecto);
+  --accent-fg: var(--sf-ecto-fg);
+  --accent-hover: var(--sf-ecto);
+  --accent-subtle: color-mix(in srgb, var(--sf-ecto) 12%, transparent);
+  --accent-glow: color-mix(in srgb, var(--sf-ecto) 35%, transparent);
+  --ring: var(--sf-ecto);
+  --ok: var(--sf-ecto);
+  --ok-fg: var(--sf-ecto-fg);
+  --ok-subtle: color-mix(in srgb, var(--sf-ecto) 12%, transparent);
+  --ok-text: var(--sf-ecto);
+  --warn: var(--sf-amber);
+  --warn-fg: var(--sf-bg);
+  --warn-subtle: color-mix(in srgb, var(--sf-amber) 12%, transparent);
+  --warn-text: var(--sf-amber);
+  --danger: var(--sf-red);
+  --danger-fg: var(--sf-bg);
+  --danger-subtle: color-mix(in srgb, var(--sf-red) 12%, transparent);
+  --danger-text: var(--sf-red-text);
+  --aim: var(--sf-brass);
+  --aim-fg: var(--sf-bg);
+  --aim-subtle: color-mix(in srgb, var(--sf-brass) 12%, transparent);
+  --sf-brass-edge: color-mix(in srgb, var(--sf-brass) 55%, transparent);
+  background: radial-gradient(1200px 500px at 10% -10%, var(--sf-glow), transparent 60%), var(--sf-bg);
   color: var(--sf-body);
   min-height: 100%;
   display: flex;
   flex-direction: column;
   font-size: 14px;
 }
-.sf-body { padding: 0 24px 40px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; max-width: 880px; }
+.sf-body { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; flex: 1; min-height: 0; max-width: 880px; }
 .sf-body > section { display: flex; flex-direction: column; gap: 10px; }
 
-/* status line */
-.sf-status { display: flex; align-items: center; gap: 10px; padding-top: 2px; color: var(--sf-text); font-size: 14px; line-height: 1.4; }
+/* first row: status line and Settings */
+.sf-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sf-top > button { flex: none; }
+.sf-status { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--sf-text); font-size: 14px; line-height: 1.4; }
 .sf-status.off { color: var(--sf-red-text); }
 .sf-status.wait { color: var(--sf-amber); }
-.sf-dot { width: 10px; height: 10px; border-radius: 50%; background: #5a4635; flex: none; }
-.sf-dot.ok { background: var(--sf-ecto); box-shadow: 0 0 8px rgba(139, 255, 203, 0.8); }
-.sf-dot.off { background: var(--sf-red); box-shadow: 0 0 6px rgba(255, 90, 106, 0.6); }
+.sf-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sf-dot-idle); flex: none; }
+.sf-dot.ok { background: var(--sf-ecto); box-shadow: 0 0 8px color-mix(in srgb, var(--sf-ecto) 80%, transparent); }
+.sf-dot.off { background: var(--sf-red); box-shadow: 0 0 6px color-mix(in srgb, var(--sf-red) 60%, transparent); }
 .sf-dot.wait { background: var(--sf-amber); animation: sf-pulse 1.6s ease-in-out infinite; }
 
 /* plugs pulled banner */
-.sf-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--sf-red); background: rgba(255, 90, 106, 0.12); color: var(--sf-text); font-size: 14px; }
+.sf-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--sf-red); background: color-mix(in srgb, var(--sf-red) 12%, var(--sf-bg)); color: var(--sf-text); font-size: 14px; }
 .sf-banner-title { color: var(--sf-red-text); font-weight: 700; font-size: 15px; margin-bottom: 2px; }
 
 /* setup and settings */
-.sf-setup { border-color: rgba(216, 179, 106, 0.55); }
+.sf-root .sf-setup { border-color: var(--sf-brass-edge); }
 .sf-settings { display: flex; flex-direction: column; gap: 14px; }
 .sf-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .sf-step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
 .sf-step-mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; border: 1px solid var(--sf-line-strong); color: var(--sf-muted); }
-.sf-step.done .sf-step-mark { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-bg); }
+.sf-step.done .sf-step-mark { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-ecto-fg); }
 .sf-step.fail .sf-step-mark { border-color: var(--sf-amber); color: var(--sf-amber); }
 .sf-step-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sf-step-body p { margin: 0; }
@@ -96,6 +156,7 @@ var CSS = `
 .sf-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sf-field label { font-size: 12px; color: var(--sf-muted); }
 .sf-field input { min-height: 34px; border-radius: 8px; border: 1px solid var(--sf-line-strong); background: var(--sf-bg); color: var(--sf-text); padding: 0 10px; font-size: 13px; }
+.sf-root input::placeholder { color: var(--sf-muted); opacity: 1; }
 .sf-field .sf-hint { font-size: 12px; color: var(--sf-muted); }
 .sf-more { border-top: 1px solid var(--sf-line); padding-top: 12px; }
 .sf-more summary { cursor: pointer; color: var(--sf-body); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
@@ -106,9 +167,9 @@ var CSS = `
 
 /* waiting for you */
 .sf-section-title { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sf-brass); margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.sf-count { background: var(--sf-amber); color: var(--sf-bg); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
+.sf-count { background: var(--sf-amber); color: var(--sf-ecto-fg); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; font-size: 11px; letter-spacing: 0; }
 .sf-cards { display: flex; flex-direction: column; gap: 12px; }
-.sf-card { border: 1px solid rgba(216, 179, 106, 0.55); border-radius: 14px; background: linear-gradient(180deg, var(--sf-raised), var(--sf-card)); padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 24px rgba(139, 255, 203, 0.05); }
+.sf-card { border: 1px solid var(--sf-brass-edge); border-radius: 14px; background: linear-gradient(180deg, var(--sf-raised), var(--sf-card)); padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 24px color-mix(in srgb, var(--sf-ecto) 5%, transparent); }
 .sf-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; color: var(--sf-body); }
 .sf-from { color: var(--sf-text); font-weight: 600; font-size: 15px; }
 .sf-topic { color: var(--sf-brass); font-size: 12px; letter-spacing: 0.06em; }
@@ -126,10 +187,26 @@ var CSS = `
 }
 .sf-chip.big { min-height: 44px; padding: 0 22px; font-size: 18px; border-width: 2px; }
 .sf-chip:hover:not(:disabled) { border-color: var(--sf-brass); color: var(--sf-gilt); }
-.sf-chip[aria-pressed="true"], .sf-chip[aria-pressed="true"]:hover { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-bg); box-shadow: 0 0 12px rgba(139, 255, 203, 0.35); }
+.sf-chip[aria-pressed="true"], .sf-chip[aria-pressed="true"]:hover { background: var(--sf-ecto); border-color: var(--sf-ecto); color: var(--sf-ecto-fg); box-shadow: 0 0 12px color-mix(in srgb, var(--sf-ecto) 35%, transparent); }
 .sf-chip:disabled { cursor: default; opacity: 0.7; }
 .sf-chip:focus-visible, .sf-root button:focus-visible, .sf-root input:focus-visible, .sf-root summary:focus-visible { outline: 2px solid var(--sf-ecto); outline-offset: 2px; }
-.sf-hint-line { margin: 10px 0 0; color: var(--sf-body); font-size: 13px; }
+.sf-hint-line { margin: 0; color: var(--sf-body); font-size: 13px; }
+
+/* the empty state: a lit candle and how the familiar works */
+.sf-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 26px 20px 22px;
+  border: 1px solid var(--sf-brass-edge); border-radius: 14px;
+  background: radial-gradient(420px 180px at 50% 0%, color-mix(in srgb, var(--sf-halo) 18%, transparent), transparent 75%), var(--sf-card);
+}
+.sf-candle { display: block; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--sf-halo) 70%, transparent)); margin-bottom: 6px; }
+.sf-candle .sf-flame { transform-origin: 11px 15px; animation: sf-flicker 2.4s ease-in-out infinite; }
+.sf-empty-title { color: var(--sf-text); font-size: 17px; font-weight: 600; }
+.sf-empty-sub { color: var(--sf-body); font-size: 13px; max-width: 420px; }
+.sf-empty .sf-hint-line { margin-top: 4px; color: var(--sf-muted); }
+.sf-how { width: 100%; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--sf-line); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.sf-how-title { color: var(--sf-brass); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; text-align: center; }
+.sf-how ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sf-how li { color: var(--sf-text); font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 10px; background: var(--sf-raised); border: 1px solid var(--sf-line); }
 
 .sf-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .sf-actions.start { justify-content: flex-start; }
@@ -137,10 +214,10 @@ var CSS = `
 .sf-warn { color: var(--sf-amber); font-size: 13px; margin: 0; }
 
 /* emergency: pull my plugs */
-.sf-plugs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(255, 90, 106, 0.55); border-radius: 12px; padding: 10px 14px; background: rgba(255, 90, 106, 0.05); }
-.sf-plugs.pulled { background: rgba(255, 90, 106, 0.12); border-color: var(--sf-red); }
+.sf-plugs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid color-mix(in srgb, var(--sf-red) 55%, transparent); border-radius: 12px; padding: 10px 14px; background: color-mix(in srgb, var(--sf-red) 5%, transparent); }
+.sf-plugs.pulled { background: color-mix(in srgb, var(--sf-red) 12%, transparent); border-color: var(--sf-red); }
 .sf-plugs-title { color: var(--sf-red-text); font-weight: 700; font-size: 14px; }
-.sf-switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--sf-red); background: #2a1215; cursor: pointer; flex: none; padding: 0; }
+.sf-switch { position: relative; width: 46px; height: 26px; border-radius: 999px; border: 1px solid var(--sf-red); background: var(--sf-switch-bg); cursor: pointer; flex: none; padding: 0; }
 .sf-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--sf-red-text); transition: left 0.15s ease; }
 .sf-switch[aria-checked="true"] { background: var(--sf-red); }
 .sf-switch[aria-checked="true"]::after { left: 23px; background: #fff; }
@@ -153,7 +230,12 @@ var CSS = `
 .sf-meta { color: var(--sf-muted); font-size: 12px; }
 .sf-value { font: 600 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--sf-ecto); }
 @keyframes sf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-@media (max-width: 720px) { .sf-form { grid-template-columns: 1fr; } .sf-body { padding: 0 14px 24px; } .sf-banner { flex-direction: column; align-items: flex-start; } }
+@keyframes sf-flicker { 0%, 100% { transform: scale(1) rotate(0deg); } 30% { transform: scale(1.04, 0.97) rotate(-1.5deg); } 60% { transform: scale(0.97, 1.03) rotate(1deg); } }
+@media (max-width: 720px) {
+  .sf-form, .sf-how ol { grid-template-columns: 1fr; }
+  .sf-body { padding: 14px 14px 24px; }
+  .sf-banner { flex-direction: column; align-items: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sf-root *, .sf-root *::before, .sf-root *::after { animation: none !important; transition: none !important; }
 }
@@ -200,33 +282,55 @@ function Tick() {
 }
 function Candle() {
 	return /* @__PURE__ */ jsxs("svg", {
-		width: "22",
-		height: "34",
+		className: "sf-candle",
+		width: "44",
+		height: "68",
 		viewBox: "0 0 22 34",
 		"aria-hidden": "true",
 		children: [
+			/* @__PURE__ */ jsx("defs", { children: /* @__PURE__ */ jsxs("radialGradient", {
+				id: "sf-candle-halo",
+				children: [
+					/* @__PURE__ */ jsx("stop", {
+						offset: "0%",
+						stopColor: "#ffe08a",
+						stopOpacity: "0.9"
+					}),
+					/* @__PURE__ */ jsx("stop", {
+						offset: "55%",
+						stopColor: "#ffb547",
+						stopOpacity: "0.35"
+					}),
+					/* @__PURE__ */ jsx("stop", {
+						offset: "100%",
+						stopColor: "#ffb547",
+						stopOpacity: "0"
+					})
+				]
+			}) }),
 			/* @__PURE__ */ jsx("ellipse", {
 				cx: "11",
 				cy: "9",
-				rx: "10",
-				ry: "9",
-				fill: "#f4d58d",
-				opacity: "0.4"
+				rx: "11",
+				ry: "10",
+				fill: "url(#sf-candle-halo)"
 			}),
-			/* @__PURE__ */ jsx("path", {
-				d: "M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z",
-				fill: "#ffb547"
-			}),
-			/* @__PURE__ */ jsx("path", {
-				d: "M11 6 C12.5 9 13 10.5 12.2 12.4 C11.8 13.3 11.4 13.6 11 13.6 C10.6 13.6 10.2 13.3 9.8 12.4 C9 10.5 9.5 9 11 6 Z",
-				fill: "#8bffcb"
+			/* @__PURE__ */ jsxs("g", {
+				className: "sf-flame",
+				children: [/* @__PURE__ */ jsx("path", {
+					d: "M11 1 C14 6 16 9 14.5 12.5 C13.6 14.6 12.4 15.5 11 15.5 C9.6 15.5 8.4 14.6 7.5 12.5 C6 9 8 6 11 1 Z",
+					fill: "#ff9f1c"
+				}), /* @__PURE__ */ jsx("path", {
+					d: "M11 5 C12.8 8.5 13.4 10.4 12.5 12.5 C12 13.5 11.5 13.9 11 13.9 C10.5 13.9 10 13.5 9.5 12.5 C8.6 10.4 9.2 8.5 11 5 Z",
+					fill: "#ffe08a"
+				})]
 			}),
 			/* @__PURE__ */ jsx("rect", {
 				x: "10.4",
 				y: "14.5",
 				width: "1.2",
 				height: "3",
-				fill: "#3a2619"
+				fill: "var(--sf-wick)"
 			}),
 			/* @__PURE__ */ jsx("rect", {
 				x: "6",
@@ -234,7 +338,9 @@ function Candle() {
 				width: "10",
 				height: "16",
 				rx: "2",
-				fill: "#ede3cc"
+				fill: "var(--sf-wax)",
+				stroke: "var(--sf-wax-edge)",
+				strokeWidth: "0.6"
 			})
 		]
 	});
@@ -322,7 +428,7 @@ function headline(status, error) {
 	};
 	return {
 		tone: "ok",
-		text: `Listening for ${status.jack} · Séance Proxy connected · ${status.model} ready`
+		text: `Listening for ${status.jack} · Séance Proxy connected`
 	};
 }
 function CallCard({ call, now, busy, onSend, onSkip }) {
@@ -443,11 +549,14 @@ function decisionBadge(call) {
 	});
 }
 function Recent({ calls }) {
-	if (calls.length === 0) return null;
 	return /* @__PURE__ */ jsxs("section", { children: [/* @__PURE__ */ jsx("h2", {
 		className: "sf-section-title",
 		children: "Recent calls"
-	}), /* @__PURE__ */ jsx("ul", {
+	}), calls.length === 0 ? /* @__PURE__ */ jsx("p", {
+		className: "sf-note",
+		"data-testid": "recent-empty",
+		children: "No calls yet."
+	}) : /* @__PURE__ */ jsx("ul", {
 		className: "sf-recent",
 		"data-testid": "recent",
 		children: calls.map((c) => /* @__PURE__ */ jsxs("li", { children: [
@@ -474,6 +583,51 @@ function Recent({ calls }) {
 			decisionBadge(c)
 		] }, c.callId))
 	})] });
+}
+function Quiet({ jack }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "sf-empty",
+		"data-testid": "empty-state",
+		children: [
+			/* @__PURE__ */ jsx(Candle, {}),
+			/* @__PURE__ */ jsx("div", {
+				className: "sf-empty-title",
+				children: "Quiet for now."
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "sf-empty-sub",
+				children: [
+					"When someone tags ",
+					jack,
+					", their question appears here for you to approve."
+				]
+			}),
+			/* @__PURE__ */ jsxs("p", {
+				className: "sf-hint-line",
+				children: [
+					"Ask “",
+					proper(jack),
+					" is the Client X release on track?” as Ana to try it."
+				]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "sf-how",
+				"data-testid": "how-it-works",
+				children: [/* @__PURE__ */ jsx("h3", {
+					className: "sf-how-title",
+					children: "How your familiar works"
+				}), /* @__PURE__ */ jsxs("ol", { children: [
+					/* @__PURE__ */ jsxs("li", { children: [
+						"1 · Someone tags ",
+						jack,
+						" in Slack."
+					] }),
+					/* @__PURE__ */ jsx("li", { children: "2 · Your familiar drafts one allowed answer from your notes, on this Mac." }),
+					/* @__PURE__ */ jsx("li", { children: "3 · You press Send. Only that answer crosses." })
+				] })]
+			})
+		]
+	});
 }
 function Plugs({ status, api, onChange }) {
 	const [confirming, setConfirming] = useState(false);
@@ -839,6 +993,7 @@ function SettingsForm({ api, status, part, onSaved }) {
 }
 function SeanceFamiliar() {
 	const sdkApi = useAppApi();
+	const theme = useTheme();
 	const api = useMemo(() => backend(sdkApi), [sdkApi]);
 	const notify = useNotify();
 	const setBadge = useNavBadge();
@@ -930,103 +1085,87 @@ function SeanceFamiliar() {
 	const line = headline(status, error);
 	return /* @__PURE__ */ jsxs("div", {
 		className: "sf-root",
-		children: [
-			/* @__PURE__ */ jsx("style", { children: CSS }),
-			/* @__PURE__ */ jsx(PageHeader, {
-				title: "Séance Familiar",
-				actions: /* @__PURE__ */ jsx(Btn, {
-					onClick: () => setSettingsOpen((o) => !o),
-					"aria-expanded": settingsOpen,
-					"aria-controls": "sf-settings-panel",
-					"data-testid": "settings-button",
-					children: "Settings"
-				})
-			}),
-			/* @__PURE__ */ jsxs("div", {
-				className: "sf-body",
-				children: [
-					/* @__PURE__ */ jsxs("div", {
+		"data-sf-theme": theme.mode === "light" ? "light" : "dark",
+		children: [/* @__PURE__ */ jsx("style", { children: CSS }), /* @__PURE__ */ jsxs("div", {
+			className: "sf-body",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "sf-top",
+					children: [/* @__PURE__ */ jsxs("div", {
 						className: `sf-status ${line.tone}`,
 						role: "status",
 						"data-testid": "status-line",
 						children: [/* @__PURE__ */ jsx(Dot, { tone: line.tone }), /* @__PURE__ */ jsx("span", { children: line.text })]
-					}),
-					status?.paused && /* @__PURE__ */ jsx(PulledBanner, {
-						status,
+					}), /* @__PURE__ */ jsx(Btn, {
+						onClick: () => setSettingsOpen((o) => !o),
+						"aria-expanded": settingsOpen,
+						"aria-controls": "sf-settings-panel",
+						"data-testid": "settings-button",
+						children: "Settings"
+					})]
+				}),
+				status?.paused && /* @__PURE__ */ jsx(PulledBanner, {
+					status,
+					api,
+					onChange: onPlugs
+				}),
+				showSetup && /* @__PURE__ */ jsxs(Card, {
+					className: "sf-setup",
+					"data-testid": "setup-card",
+					children: [/* @__PURE__ */ jsx(CardTitle, { children: "Set up your familiar" }), /* @__PURE__ */ jsx(SettingsForm, {
 						api,
-						onChange: onPlugs
-					}),
-					showSetup && /* @__PURE__ */ jsxs(Card, {
-						className: "sf-setup",
-						"data-testid": "setup-card",
-						children: [/* @__PURE__ */ jsx(CardTitle, { children: "Set up your familiar" }), /* @__PURE__ */ jsx(SettingsForm, {
-							api,
-							status,
-							part: "setup",
-							onSaved: () => void refresh()
-						})]
-					}),
-					/* @__PURE__ */ jsxs("section", { children: [/* @__PURE__ */ jsxs("h2", {
-						className: "sf-section-title",
-						children: ["Waiting for you", waiting > 0 && /* @__PURE__ */ jsx("span", {
-							className: "sf-count",
-							children: waiting
-						})]
-					}), waiting === 0 ? /* @__PURE__ */ jsx(EmptyState, {
-						icon: /* @__PURE__ */ jsx(Candle, {}),
-						title: "Quiet for now.",
-						subtitle: `When someone tags ${jack}, their question appears here for you to approve.`,
-						action: /* @__PURE__ */ jsxs("p", {
-							className: "sf-hint-line",
-							children: [
-								"Ask “",
-								proper(jack),
-								" is the Client X release on track?” as Ana to try it."
-							]
-						}),
-						testId: "empty-state"
-					}) : /* @__PURE__ */ jsx("div", {
-						className: "sf-cards",
-						children: pending.map((call) => /* @__PURE__ */ jsx(CallCard, {
-							call,
-							now,
-							busy: busyIds.has(call.callId),
-							onSend: (value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || "the caller"}.`),
-							onSkip: () => act(call.callId, () => api.deny(call.callId), "Not answered. Nothing was sent.")
-						}, call.callId))
-					})] }),
-					/* @__PURE__ */ jsx(Recent, { calls: recent }),
-					settingsOpen && /* @__PURE__ */ jsx("div", {
-						ref: panelRef,
-						id: "sf-settings-panel",
-						children: /* @__PURE__ */ jsxs(Card, {
-							className: "sf-panel",
-							"data-testid": "settings-panel",
-							children: [
-								/* @__PURE__ */ jsxs("div", {
-									className: "sf-panel-head",
-									children: [/* @__PURE__ */ jsx(CardTitle, { children: "Settings" }), /* @__PURE__ */ jsx(Btn, {
-										onClick: () => setSettingsOpen(false),
-										children: "Close"
-									})]
-								}),
-								/* @__PURE__ */ jsx(SettingsForm, {
-									api,
-									status,
-									part: showSetup ? "more" : "all",
-									onSaved: () => void refresh()
-								}),
-								/* @__PURE__ */ jsx(Plugs, {
-									status,
-									api,
-									onChange: onPlugs
-								})
-							]
-						})
+						status,
+						part: "setup",
+						onSaved: () => void refresh()
+					})]
+				}),
+				/* @__PURE__ */ jsxs("section", { children: [/* @__PURE__ */ jsxs("h2", {
+					className: "sf-section-title",
+					children: ["Waiting for you", waiting > 0 && /* @__PURE__ */ jsx("span", {
+						className: "sf-count",
+						children: waiting
+					})]
+				}), waiting === 0 ? /* @__PURE__ */ jsx(Quiet, { jack }) : /* @__PURE__ */ jsx("div", {
+					className: "sf-cards",
+					children: pending.map((call) => /* @__PURE__ */ jsx(CallCard, {
+						call,
+						now,
+						busy: busyIds.has(call.callId),
+						onSend: (value) => act(call.callId, () => api.approve(call.callId, value), `Sent ${value} to ${call.caller || "the caller"}.`),
+						onSkip: () => act(call.callId, () => api.deny(call.callId), "Not answered. Nothing was sent.")
+					}, call.callId))
+				})] }),
+				/* @__PURE__ */ jsx(Recent, { calls: recent }),
+				settingsOpen && /* @__PURE__ */ jsx("div", {
+					ref: panelRef,
+					id: "sf-settings-panel",
+					children: /* @__PURE__ */ jsxs(Card, {
+						className: "sf-panel",
+						"data-testid": "settings-panel",
+						children: [
+							/* @__PURE__ */ jsxs("div", {
+								className: "sf-panel-head",
+								children: [/* @__PURE__ */ jsx(CardTitle, { children: "Settings" }), /* @__PURE__ */ jsx(Btn, {
+									onClick: () => setSettingsOpen(false),
+									children: "Close"
+								})]
+							}),
+							/* @__PURE__ */ jsx(SettingsForm, {
+								api,
+								status,
+								part: showSetup ? "more" : "all",
+								onSaved: () => void refresh()
+							}),
+							/* @__PURE__ */ jsx(Plugs, {
+								status,
+								api,
+								onChange: onPlugs
+							})
+						]
 					})
-				]
-			})
-		]
+				})
+			]
+		})]
 	});
 }
 export { SeanceFamiliar as default };

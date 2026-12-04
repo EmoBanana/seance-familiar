@@ -1,4 +1,5 @@
 // Stand-ins for @kirocrew/app-sdk/ui, for the local harness only. Crew provides the real ones.
+// Like the real components, they colour themselves from Crew's design tokens (--text-strong, --ok-text...).
 import * as React from 'react'
 
 const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '14px 16px' }
@@ -8,7 +9,7 @@ export function Card({ className = '', style, ...rest }: React.ComponentPropsWit
 }
 
 export function CardTitle({ style, ...rest }: React.ComponentPropsWithoutRef<'h3'>) {
-  return <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600, color: 'var(--text)', ...style }} {...rest} />
+  return <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 600, color: 'var(--text-strong)', ...style }} {...rest} />
 }
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean; primary?: boolean; busy?: boolean }
@@ -17,7 +18,7 @@ export const Btn = React.forwardRef<HTMLButtonElement, BtnProps>(function Btn({ 
   const look: React.CSSProperties = primary
     ? { background: 'var(--accent)', color: 'var(--accent-fg)', border: '1px solid var(--accent)' }
     : danger
-      ? { background: 'transparent', color: '#ff8a95', border: '1px solid var(--danger)' }
+      ? { background: 'transparent', color: 'var(--danger-text)', border: '1px solid var(--border)' }
       : { background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)' }
   return (
     <button
@@ -36,18 +37,18 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
   return (
     <input
       ref={ref}
-      style={{ minHeight: 34, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', padding: '0 10px', fontSize: 13, ...style }}
+      style={{ minHeight: 34, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-elevated)', color: 'var(--text)', padding: '0 10px', fontSize: 13, ...style }}
       {...rest}
     />
   )
 })
 
 const BADGE: Record<string, React.CSSProperties> = {
-  ok: { background: 'rgba(139,255,203,.14)', color: '#8bffcb' },
-  err: { background: 'rgba(255,90,106,.14)', color: '#ff8a95' },
-  warn: { background: 'rgba(255,181,71,.14)', color: '#ffb547' },
-  aim: { background: 'rgba(216,179,106,.14)', color: '#d8b36a' },
-  muted: { background: 'rgba(181,168,142,.12)', color: '#b5a88e' },
+  ok: { background: 'var(--ok-subtle)', color: 'var(--ok-text)' },
+  err: { background: 'var(--danger-subtle)', color: 'var(--danger-text)' },
+  warn: { background: 'var(--warn-subtle)', color: 'var(--warn-text)' },
+  aim: { background: 'var(--aim-subtle)', color: 'var(--aim)' },
+  muted: { background: 'var(--bg-hover)', color: 'var(--muted)' },
 }
 
 export function Badge({ variant, children, style, ...rest }: { variant: keyof typeof BADGE; children: React.ReactNode } & React.ComponentPropsWithoutRef<'span'>) {

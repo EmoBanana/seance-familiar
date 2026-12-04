@@ -1,7 +1,8 @@
 // Stand-in for @kirocrew/app-sdk, for the local harness only: an in-memory familiar backend,
 // a toast list for useNotify and a sidebar badge for useNavBadge. No network.
 // `?state=` picks what the page shows: setup (first run, no token), call (calls waiting),
-// empty (connected, nothing waiting) or pulled (plugs pulled). The default is call.
+// empty (connected, nothing waiting, no calls yet) or pulled (plugs pulled). The default is call.
+// `?theme=light` or `?theme=dark` (default dark) is what useTheme reports, like Crew's light and dark modes.
 import * as React from 'react'
 import type { Call, Settings, Status } from '../src/api'
 
@@ -12,6 +13,7 @@ const STATES: HarnessState[] = ['setup', 'call', 'empty', 'pulled']
 const asked = new URLSearchParams(location.search).get('state') as HarnessState | null
 export const harnessState: HarnessState = asked && STATES.includes(asked) ? asked : 'call'
 const firstRun = harnessState === 'setup'
+export const harnessTheme: 'dark' | 'light' = new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark'
 
 const call = (c: Partial<Call>): Call => ({
   callId: 'call',
@@ -89,7 +91,7 @@ const state = {
     call({ callId: 'r1', caller: 'Ben', topic: 'availability', question: 'Is Wenn free Thursday morning?', status: 'SENT', value: 'BUSY', decision: 'DELIVERED', handledAt: now - 18 * MIN }),
     call({ callId: 'r2', caller: 'Ana', topic: 'release_status', question: 'Will 4.2 ship before 12 Dec?', status: 'DENIED', decision: 'DENIED_BY_OWNER', handledAt: now - 52 * MIN }),
     call({ callId: 'r3', caller: 'Chen', topic: 'onboarding_status', question: 'Is the onboarding redesign on track?', status: 'SENT', value: 'ON_TRACK', decision: 'DELIVERED', handledAt: now - 96 * MIN }),
-  ] as Call[],
+  ].filter(() => harnessState !== 'empty') as Call[],
 }
 
 const listeners = new Set<() => void>()
@@ -156,6 +158,7 @@ const api = {
 export const useAppApi = () => api
 export const useAppInfo = () => ({ name: 'seance-familiar', version: '0.1.0', permissions: { api: ['/api/status', '/apps/seance-familiar/api'], events: ['notification'] } })
 export const useAppEvents = () => undefined
+export const useTheme = () => ({ mode: harnessTheme, accent: harnessTheme === 'light' ? '#0b6b45' : '#8bffcb', colorTheme: 'default' })
 export const useNotify = () =>
   React.useCallback((text: string, opts?: { type?: string }) => {
     toasts.push({ id: Date.now() + Math.random(), text, type: opts?.type ?? 'info' })

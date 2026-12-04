@@ -20,7 +20,14 @@ declare module '@kirocrew/app-sdk' {
     permissions: { api: string[]; events: string[] }
     active?: boolean
   }
+  /** Crew's theme, read live from the host page. */
+  export interface AppTheme {
+    mode: 'dark' | 'light'
+    accent: string
+    colorTheme: string
+  }
   export function useAppApi(): AppApi
+  export function useTheme(): AppTheme
   export function useAppInfo(): AppInfo
   export function useAppEvents(event: string, cb: (data: unknown) => void): void
   export function useNotify(): (message: string, opts?: { type?: 'info' | 'success' | 'error' }) => void
