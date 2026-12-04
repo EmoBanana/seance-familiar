@@ -88,6 +88,10 @@ Séance Proxy has already applied sealed subjects, your consent to each line, re
 
 The status line says "The familiar backend is not running." If the backend's log in Crew shows `ModuleNotFoundError: No module named 'fastapi'`, you have a version from before `requirements.txt` was added, and Crew did not install the backend's packages. Update to the latest version (see Update), which ships `requirements.txt`.
 
+### Every call fails after a fresh install
+
+If every call fails after a fresh install and the backend's log in Crew shows `TypeError: get_logger() takes 1 positional argument but 3 positional arguments (and 1 keyword-only argument) were given`, the backend was installed with opentelemetry-api 1.46.0. Update to the latest version (see Update). If the error stays, remove the app in Crew and install it again (see Install), so Crew installs the pinned packages.
+
 ### The local model didn't answer
 
 A card says "The local model didn't answer. Pick one:" when Ollama could not be reached, the model failed or timed out after 30 seconds, or the reply was not an allowed answer.
