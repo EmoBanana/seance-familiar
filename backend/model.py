@@ -129,6 +129,7 @@ class LocalModel:
                     ],
                     format=answer_schema(allowed),
                     options={"temperature": 0},
+                    think=False,
                 ),
                 self.timeout,
             )
