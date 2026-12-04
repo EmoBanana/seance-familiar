@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from backend.familiar import DENIED, EXPIRED, NEEDS_YOU, PENDING, SENT, Familiar, FamiliarError
-from backend.model import skill_instructions
+from backend.model import Draft, LocalModel, skill_instructions
 from backend.server import SKILL_PATH
 
 from conftest import TOKEN, FakeExchange, FakeOllama, make_call, make_config, reply
@@ -98,6 +98,25 @@ async def test_the_model_request_is_schema_forced_at_temperature_zero(familiar: 
     assert system == {"role": "system", "content": skill_instructions(SKILL_PATH)}
     assert user["role"] == "user"
     assert user["content"].startswith("FROM: Ana\nTOPIC: release_status\nQUESTION: Is the Client X 4.2 release on track?\nALLOWED ANSWERS: ON_TRACK | AT_RISK | LATE | NEEDS_REVIEW\nNOTES:\n## client-x-release.md")
+
+
+async def test_the_chat_call_turns_thinking_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[dict] = []
+
+    class FakeClient:
+        async def chat(self, **kwargs):
+            calls.append(kwargs)
+            return {"message": {"role": "assistant", "content": json.dumps({"answer": "ON_TRACK", "confidence": "high"})}}
+
+        async def close(self) -> None:
+            pass
+
+    model = LocalModel("http://ollama.test", "gemma4:12b", "instructions")
+    monkeypatch.setattr(model, "_client", lambda: FakeClient())
+    draft = await model.draft("FROM: Ana", ["ON_TRACK", "LATE"])
+    assert draft == Draft("ON_TRACK", "high", "gemma4:12b")
+    [kwargs] = calls
+    assert kwargs["think"] is False
 
 
 async def test_a_missing_model_falls_back_to_gemma4_12b(familiar: Familiar, exchange: FakeExchange, ollama: FakeOllama) -> None:
